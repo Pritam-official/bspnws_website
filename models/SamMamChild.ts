@@ -50,6 +50,8 @@ export interface ISamMamChild {
     address: string;
     image?: string;
     reportMonth?: string; // Active/latest month e.g. "November 2026"
+    releasedReportMonth?: string; // Explicitly marked released month (e.g. "October 2025")
+    milestoneAssessments?: number; // Admin-set count of Milestone Assessments (e.g. 6)
     childId?: string; // Reference to original child if this is a follow-up month record
     isFollowUpMonth?: boolean;
 
@@ -187,6 +189,14 @@ const SamMamChildSchema = new Schema<ISamMamChild>(
             default: "",
             trim: true,
         },
+        releasedReportMonth: {
+            type: String,
+            default: "",
+            trim: true,
+        },
+        milestoneAssessments: {
+            type: Number,
+        },
         childId: {
             type: String,
             default: "",
@@ -216,6 +226,12 @@ const SamMamChildSchema = new Schema<ISamMamChild>(
     },
     { timestamps: true }
 );
+
+if (models && models.SamMamChild) {
+    if (!models.SamMamChild.schema.paths.releasedReportMonth || !models.SamMamChild.schema.paths.milestoneAssessments) {
+        delete (models as any).SamMamChild;
+    }
+}
 
 const SamMamChild = models.SamMamChild || model<ISamMamChild>("SamMamChild", SamMamChildSchema);
 

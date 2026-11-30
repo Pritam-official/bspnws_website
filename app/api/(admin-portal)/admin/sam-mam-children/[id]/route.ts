@@ -64,6 +64,9 @@ export async function PUT(
         if (body.customRecoveryPercentage !== undefined) {
             updateData.customRecoveryPercentage = body.customRecoveryPercentage === "" ? undefined : Number(body.customRecoveryPercentage);
         }
+        if (body.milestoneAssessments !== undefined) {
+            updateData.milestoneAssessments = body.milestoneAssessments === "" ? undefined : Number(body.milestoneAssessments);
+        }
 
         const updated = await SamMamChild.findByIdAndUpdate(id, updateData, {
             new: true,

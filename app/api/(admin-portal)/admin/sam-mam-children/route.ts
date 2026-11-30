@@ -175,6 +175,37 @@ const SEED_CHILDREN = [
     }
 ];
 
+function parseReportTimestamp(reportMonth?: string, dateOfEntry?: string): number {
+    const monthNames = [
+        "january", "february", "march", "april", "may", "june",
+        "july", "august", "september", "october", "november", "december"
+    ];
+    if (reportMonth) {
+        const words = reportMonth.trim().split(/\s+/);
+        if (words.length >= 2) {
+            const mIdx = monthNames.findIndex(m => m.startsWith(words[0].toLowerCase().slice(0, 3)));
+            const yr = parseInt(words[1], 10);
+            if (mIdx !== -1 && !isNaN(yr)) return yr * 100 + (mIdx + 1);
+        }
+    }
+    if (dateOfEntry) {
+        const parts = dateOfEntry.trim().split(/[\/\-]/);
+        if (parts.length === 3) {
+            if (parts[0].length === 4) {
+                const yr = parseInt(parts[0], 10);
+                const mo = parseInt(parts[1], 10);
+                if (!isNaN(yr) && !isNaN(mo)) return yr * 100 + mo;
+            } else {
+                const mo = parseInt(parts[0], 10);
+                const yr = parseInt(parts[2], 10);
+                const fullYr = yr < 100 ? (yr > 50 ? 1900 + yr : 2000 + yr) : yr;
+                if (!isNaN(fullYr) && !isNaN(mo)) return fullYr * 100 + mo;
+            }
+        }
+    }
+    return 0;
+}
+
 export async function GET(req: NextRequest) {
     try {
         await connectDB();
@@ -275,6 +306,12 @@ export async function GET(req: NextRequest) {
                 parent.dateOfEntry = child.dateOfEntry;
                 parent.anthropometricMeasurement = child.anthropometricMeasurement;
                 parent.remarks = child.remarks || parent.remarks;
+                if (child.releasedReportMonth) {
+                    parent.releasedReportMonth = child.releasedReportMonth;
+                }
+                if (child.milestoneAssessments !== undefined) {
+                    parent.milestoneAssessments = child.milestoneAssessments;
+                }
             }
         }
 
@@ -290,8 +327,24 @@ export async function GET(req: NextRequest) {
         // Convert grouped map to array and persist updated monthlyReports to MongoDB
         const consolidatedChildren: any[] = [];
         for (const parent of groupedMap.values()) {
-            // Sort reports chronologically or preserve order
+            // Sort reports chronologically: earliest intake first -> latest assessment last
             if (parent.monthlyReports && parent.monthlyReports.length > 0) {
+                parent.monthlyReports.sort((a: any, b: any) => {
+                    return parseReportTimestamp(a.reportMonth, a.dateOfEntry) - parseReportTimestamp(b.reportMonth, b.dateOfEntry);
+                });
+
+                // Latest recorded assessment
+                const latest = parent.monthlyReports[parent.monthlyReports.length - 1];
+                parent.reportMonth = latest.reportMonth;
+                parent.weight = latest.weight;
+                parent.height = latest.height;
+                parent.muac = latest.muac;
+                parent.head = latest.head;
+                parent.chest = latest.chest;
+                parent.age = latest.age;
+                parent.dateOfEntry = latest.dateOfEntry;
+                parent.anthropometricMeasurement = latest.anthropometricMeasurement;
+
                 try {
                     await SamMamChild.findByIdAndUpdate(parent._id, {
                         monthlyReports: parent.monthlyReports,
@@ -304,6 +357,8 @@ export async function GET(req: NextRequest) {
                         age: parent.age,
                         dateOfEntry: parent.dateOfEntry,
                         anthropometricMeasurement: parent.anthropometricMeasurement,
+                        ...(parent.releasedReportMonth ? { releasedReportMonth: parent.releasedReportMonth } : {}),
+                        ...(parent.milestoneAssessments !== undefined ? { milestoneAssessments: parent.milestoneAssessments } : {}),
                     });
                 } catch (e) {}
             }
@@ -507,6 +562,9 @@ export async function POST(req: NextRequest) {
             customRecoveryPercentage: body.customRecoveryPercentage !== undefined && body.customRecoveryPercentage !== "" 
                 ? Number(body.customRecoveryPercentage) 
                 : undefined,
+            milestoneAssessments: body.milestoneAssessments !== undefined && body.milestoneAssessments !== ""
+                ? Number(body.milestoneAssessments)
+                : undefined,
         };
 
         const newChild = await SamMamChild.create({
@@ -536,6 +594,9 @@ export async function POST(req: NextRequest) {
             targetMuac: body.targetMuac ? Number(body.targetMuac) : 12.5,
             customRecoveryPercentage: body.customRecoveryPercentage !== undefined && body.customRecoveryPercentage !== "" 
                 ? Number(body.customRecoveryPercentage) 
+                : undefined,
+            milestoneAssessments: body.milestoneAssessments !== undefined && body.milestoneAssessments !== ""
+                ? Number(body.milestoneAssessments)
                 : undefined,
         });
 

@@ -33,6 +33,9 @@ export default function AdminNutritionMissionPage() {
     const [isLogicModalOpen, setIsLogicModalOpen] = useState(false);
     const [nutritionLogicConfig, setNutritionLogicConfig] = useState<any>(null);
 
+    // Track active updating state for Released Month tick mark
+    const [updatingReleaseMonthKey, setUpdatingReleaseMonthKey] = useState<string | null>(null);
+
     const currentDateStr = new Date().toLocaleDateString("en-US", { month: "2-digit", day: "2-digit", year: "numeric" });
     const currentMonthStr = formatReportMonth(currentDateStr);
 
@@ -62,6 +65,7 @@ export default function AdminNutritionMissionPage() {
         baselineMuac: "",
         targetMuac: "12.5",
         customRecoveryPercentage: "",
+        milestoneAssessments: "",
     };
 
     const [formData, setFormData] = useState(initialFormState);
@@ -177,6 +181,7 @@ export default function AdminNutritionMissionPage() {
             baselineMuac: child.baselineMuac ? String(child.baselineMuac) : "",
             targetMuac: child.targetMuac ? String(child.targetMuac) : "12.5",
             customRecoveryPercentage: child.customRecoveryPercentage !== undefined ? String(child.customRecoveryPercentage) : "",
+            milestoneAssessments: child.milestoneAssessments !== undefined && child.milestoneAssessments !== null ? String(child.milestoneAssessments) : "",
         });
         setErrorMsg("");
         setSuccessMsg("");
@@ -282,6 +287,40 @@ export default function AdminNutritionMissionPage() {
             }
         } catch (error) {
             alert("Error deleting month record");
+        }
+    };
+
+    // Set or toggle the released month data via tick mark
+    const handleToggleReleaseMonth = async (child: ISamMamChild, targetMonth: string) => {
+        if (!child._id) return;
+        const currentReleased = (child.releasedReportMonth || "").trim();
+        const isCurrentlyReleased = currentReleased.toLowerCase() === targetMonth.trim().toLowerCase();
+
+        // If clicking already active month, toggle off; otherwise set targetMonth as released
+        const newReleasedMonth = isCurrentlyReleased ? "" : targetMonth.trim();
+        const key = `${child._id}-${targetMonth.trim()}`;
+        setUpdatingReleaseMonthKey(key);
+
+        try {
+            const res = await fetch(`/api/admin/sam-mam-children/${child._id}`, {
+                method: "PUT",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({
+                    releasedReportMonth: newReleasedMonth,
+                }),
+            });
+            const json = await res.json();
+            if (json.success) {
+                setChildren((prev) =>
+                    prev.map((c) => (c._id === child._id ? { ...c, releasedReportMonth: newReleasedMonth } : c))
+                );
+            } else {
+                alert(json.message || "Failed to update released month");
+            }
+        } catch (error) {
+            alert("Error updating released month status");
+        } finally {
+            setUpdatingReleaseMonthKey(null);
         }
     };
 
@@ -832,6 +871,11 @@ export default function AdminNutritionMissionPage() {
                                                                         {allMonths.length}M
                                                                     </span>
                                                                 )}
+                                                                {child.milestoneAssessments !== undefined && child.milestoneAssessments !== null && (
+                                                                    <span className="px-1.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[9px] font-black border border-emerald-200" title="Milestone Assessments Count">
+                                                                        {child.milestoneAssessments} Milestones
+                                                                    </span>
+                                                                )}
                                                             </div>
                                                             {hasSubMonths && (
                                                                 <button
@@ -847,7 +891,14 @@ export default function AdminNutritionMissionPage() {
                                                                 <span>📅</span>
                                                                 <span>{resolvedMonth}</span>
                                                             </span>
-                                                            <div className="text-[9px] text-gray-400 mt-0.5 font-medium">Latest entry</div>
+                                                            <div className="flex items-center gap-1.5 mt-0.5">
+                                                                <span className="text-[9px] text-gray-400 font-medium">Latest entry</span>
+                                                                {child.releasedReportMonth?.toLowerCase() === resolvedMonth.toLowerCase() && (
+                                                                    <span className="text-[9px] text-emerald-700 bg-emerald-50 px-1.5 py-0.2 rounded font-bold border border-emerald-200">
+                                                                        ✓ Released
+                                                                    </span>
+                                                                )}
+                                                            </div>
                                                         </td>
                                                         <td className="py-3 px-4">
                                                             <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold border ${analysis.stageColor.bg} ${analysis.stageColor.text} ${analysis.stageColor.border}`}>
@@ -920,6 +971,30 @@ export default function AdminNutritionMissionPage() {
                                                                         <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
                                                                     </svg>
                                                                 </button>
+
+                                                                {/* Tick Mark: Set as Released Month Data */}
+                                                                <button
+                                                                    onClick={() => handleToggleReleaseMonth(child, resolvedMonth)}
+                                                                    disabled={updatingReleaseMonthKey === `${child._id}-${resolvedMonth}`}
+                                                                    className={`p-1.5 rounded-lg transition-all cursor-pointer flex items-center justify-center ${
+                                                                        child.releasedReportMonth?.toLowerCase() === resolvedMonth.toLowerCase()
+                                                                            ? "bg-emerald-600 text-white shadow-sm ring-2 ring-emerald-300 hover:bg-emerald-700 active:scale-95"
+                                                                            : "text-gray-400 hover:text-emerald-600 hover:bg-emerald-50 border border-gray-300 active:scale-95"
+                                                                    }`}
+                                                                    title={
+                                                                        child.releasedReportMonth?.toLowerCase() === resolvedMonth.toLowerCase()
+                                                                            ? `✓ Released Month Active (${resolvedMonth}) — Click to unmark`
+                                                                            : `Set "${resolvedMonth}" as Released Month Data`
+                                                                    }
+                                                                >
+                                                                    {updatingReleaseMonthKey === `${child._id}-${resolvedMonth}` ? (
+                                                                        <span className="w-4 h-4 border-2 border-emerald-600 border-t-transparent rounded-full animate-spin"></span>
+                                                                    ) : (
+                                                                        <svg className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth="2.5" viewBox="0 0 24 24">
+                                                                            <path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" />
+                                                                        </svg>
+                                                                    )}
+                                                                </button>
                                                             </div>
                                                         </td>
                                                     </tr>
@@ -963,7 +1038,14 @@ export default function AdminNutritionMissionPage() {
                                                                          <span>&#128197;</span>
                                                                          <span>{r.reportMonth}</span>
                                                                      </span>
-                                                                     <div className="text-[9px] text-gray-400 mt-0.5">Previous entry</div>
+                                                                     <div className="flex items-center gap-1.5 mt-0.5">
+                                                                        <span className="text-[9px] text-gray-400">Previous entry</span>
+                                                                        {child.releasedReportMonth?.toLowerCase() === r.reportMonth.toLowerCase() && (
+                                                                            <span className="text-[9px] text-emerald-700 bg-emerald-50 px-1.5 py-0.2 rounded font-bold border border-emerald-200">
+                                                                                ✓ Released
+                                                                            </span>
+                                                                        )}
+                                                                    </div>
                                                                  </td>
                                                                  <td className="py-2.5 px-4">
                                                                      <span className={`px-2 py-0.5 rounded-full text-[9px] font-bold border ${monthAnalysis.stageColor.bg} ${monthAnalysis.stageColor.text} ${monthAnalysis.stageColor.border}`}>
@@ -1020,6 +1102,30 @@ export default function AdminNutritionMissionPage() {
                                                                                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
                                                                              </svg>
                                                                          </button>
+
+                                                                        {/* Tick Mark: Set Sub-Month as Released Month */}
+                                                                        <button
+                                                                            onClick={() => handleToggleReleaseMonth(child, r.reportMonth)}
+                                                                            disabled={updatingReleaseMonthKey === `${child._id}-${r.reportMonth}`}
+                                                                            className={`p-1.5 rounded-lg transition-all cursor-pointer flex items-center justify-center ${
+                                                                                child.releasedReportMonth?.toLowerCase() === r.reportMonth.toLowerCase()
+                                                                                    ? "bg-emerald-600 text-white shadow-sm ring-2 ring-emerald-300 hover:bg-emerald-700 active:scale-95"
+                                                                                    : "text-gray-400 hover:text-emerald-600 hover:bg-emerald-50 border border-gray-300 active:scale-95"
+                                                                            }`}
+                                                                            title={
+                                                                                child.releasedReportMonth?.toLowerCase() === r.reportMonth.toLowerCase()
+                                                                                    ? `✓ Released Month Active (${r.reportMonth}) — Click to unmark`
+                                                                                    : `Set "${r.reportMonth}" as Released Month Data`
+                                                                            }
+                                                                        >
+                                                                            {updatingReleaseMonthKey === `${child._id}-${r.reportMonth}` ? (
+                                                                                <span className="w-3.5 h-3.5 border-2 border-emerald-600 border-t-transparent rounded-full animate-spin"></span>
+                                                                            ) : (
+                                                                                <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" strokeWidth="2.5" viewBox="0 0 24 24">
+                                                                                    <path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" />
+                                                                                </svg>
+                                                                            )}
+                                                                        </button>
                                                                      </div>
                                                                  </td>
                                                              </tr>
@@ -1858,7 +1964,7 @@ export default function AdminNutritionMissionPage() {
                                 <p className="text-[11px] text-gray-500 mb-3">
                                     Set initial baseline or custom recovery score if you wish to override dynamic algorithm calculation.
                                 </p>
-                                <div className="grid grid-cols-3 gap-3">
+                                <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
                                     <div>
                                         <label className="block text-[10px] font-bold text-gray-600 mb-1">Baseline Weight (kg)</label>
                                         <input
@@ -1879,6 +1985,17 @@ export default function AdminNutritionMissionPage() {
                                             onChange={(e) => setFormData({ ...formData, targetWeight: e.target.value })}
                                             className="w-full px-2.5 py-1.5 text-xs bg-white border border-gray-200 rounded-lg"
                                             placeholder="Target"
+                                        />
+                                    </div>
+                                    <div>
+                                        <label className="block text-[10px] font-bold text-blue-900 mb-1">Milestone Assessments</label>
+                                        <input
+                                            type="number"
+                                            min="1"
+                                            value={formData.milestoneAssessments}
+                                            onChange={(e) => setFormData({ ...formData, milestoneAssessments: e.target.value })}
+                                            className="w-full px-2.5 py-1.5 text-xs bg-white border border-blue-200 text-blue-950 font-bold rounded-lg"
+                                            placeholder="e.g. 6"
                                         />
                                     </div>
                                     <div>

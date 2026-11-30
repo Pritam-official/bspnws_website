@@ -102,17 +102,62 @@ function calculateMilestonesBetween(startDateStr?: string, endDateStr?: string):
     return 1;
 }
 
+function parseReportTimestamp(reportMonth?: string, dateOfEntry?: string): number {
+    const monthNames = [
+        "january", "february", "march", "april", "may", "june",
+        "july", "august", "september", "october", "november", "december"
+    ];
+    if (reportMonth) {
+        const words = reportMonth.trim().split(/\s+/);
+        if (words.length >= 2) {
+            const mIdx = monthNames.findIndex(m => m.startsWith(words[0].toLowerCase().slice(0, 3)));
+            const yr = parseInt(words[1], 10);
+            if (mIdx !== -1 && !isNaN(yr)) return yr * 100 + (mIdx + 1);
+        }
+    }
+    if (dateOfEntry) {
+        const parts = dateOfEntry.trim().split(/[\/\-]/);
+        if (parts.length === 3) {
+            if (parts[0].length === 4) {
+                const yr = parseInt(parts[0], 10);
+                const mo = parseInt(parts[1], 10);
+                if (!isNaN(yr) && !isNaN(mo)) return yr * 100 + mo;
+            } else {
+                const mo = parseInt(parts[0], 10);
+                const yr = parseInt(parts[2], 10);
+                const fullYr = yr < 100 ? (yr > 50 ? 1900 + yr : 2000 + yr) : yr;
+                if (!isNaN(fullYr) && !isNaN(mo)) return fullYr * 100 + mo;
+            }
+        }
+    }
+    return 0;
+}
+
 export default function ChildCard({ child, selectedMonth, config }: ChildCardProps) {
     const [imgError, setImgError] = useState(false);
 
-    // Get all month reports for this child in chronological order
+    // Get all month reports for this child in strictly CHRONOLOGICAL order (Earliest Intake -> Latest Assessment)
     const reports = useMemo(() => {
-        if (Array.isArray(child.monthlyReports) && child.monthlyReports.length > 0) {
-            return child.monthlyReports;
+        const reportMap = new Map<string, any>();
+
+        // 1. Collect from monthlyReports
+        if (Array.isArray(child.monthlyReports)) {
+            child.monthlyReports.forEach((r: any) => {
+                const m = r.reportMonth || formatReportMonth(r.dateOfEntry);
+                if (m) {
+                    reportMap.set(m.toLowerCase(), {
+                        ...r,
+                        reportMonth: m,
+                    });
+                }
+            });
         }
-        return [
-            {
-                reportMonth: child.reportMonth || formatReportMonth(child.dateOfEntry),
+
+        // 2. Ensure top-level child entry is in reportMap
+        const topMonth = child.reportMonth || formatReportMonth(child.dateOfEntry);
+        if (topMonth && !reportMap.has(topMonth.toLowerCase())) {
+            reportMap.set(topMonth.toLowerCase(), {
+                reportMonth: topMonth,
                 dateOfEntry: child.dateOfEntry,
                 age: child.age,
                 weight: child.weight,
@@ -126,43 +171,82 @@ export default function ChildCard({ child, selectedMonth, config }: ChildCardPro
                 immunization: child.immunization,
                 remarks: child.remarks,
                 customRecoveryPercentage: child.customRecoveryPercentage,
-            }
-        ];
+            });
+        }
+
+        const list = Array.from(reportMap.values());
+        if (list.length === 0) {
+            list.push({
+                reportMonth: formatReportMonth(child.dateOfEntry) || "Initial",
+                dateOfEntry: child.dateOfEntry,
+                age: child.age,
+                weight: child.weight,
+                height: child.height,
+                muac: child.muac,
+                head: child.head,
+                chest: child.chest,
+                anthropometricMeasurement: child.anthropometricMeasurement,
+                last14DaysIllness: child.last14DaysIllness,
+                ebf: child.ebf,
+                immunization: child.immunization,
+                remarks: child.remarks,
+                customRecoveryPercentage: child.customRecoveryPercentage,
+            });
+        }
+
+        // Sort strictly chronologically from EARLIEST (enrollment intake) to LATEST (recovery release)
+        return list.sort((a, b) => {
+            return parseReportTimestamp(a.reportMonth, a.dateOfEntry) - parseReportTimestamp(b.reportMonth, b.dateOfEntry);
+        });
     }, [child]);
 
-    // Enrollment data: The 1st report when child was registered
+    // Enrollment data: The 1st chronological report when child entered the nutrition mission
     const enrollmentData = useMemo(() => {
         return reports[0] || child;
     }, [reports, child]);
 
-    // Release / Latest data: Default to latest month, or active selection
-    const latestReport = reports[reports.length - 1] || child;
+    // Latest recorded assessment report (the last chronological report)
+    const latestReport = useMemo(() => {
+        return reports[reports.length - 1] || child;
+    }, [reports, child]);
+
     const latestMonthLabel = latestReport.reportMonth || formatReportMonth(latestReport.dateOfEntry);
 
-    // Active month selected for release dashboard preview
+    // Released report: The explicitly ticked released month if set by admin
+    const releasedReport = useMemo(() => {
+        if (!child.releasedReportMonth) return null;
+        return reports.find(r => r.reportMonth.toLowerCase() === child.releasedReportMonth?.toLowerCase()) || null;
+    }, [reports, child.releasedReportMonth]);
+
+    // By default on page load: Show the ticked Released month! If none ticked, show the latest assessment.
+    const defaultReleaseMonth = (releasedReport ? releasedReport.reportMonth : latestMonthLabel);
+
+    // Active month selected for release dashboard preview (e.g. if user clicks top milestone pills)
     const [activeMonth, setActiveMonth] = useState<string>(() => {
         if (selectedMonth && selectedMonth !== "ALL") {
             const found = reports.find(r => r.reportMonth.toLowerCase() === selectedMonth.toLowerCase());
             if (found) return found.reportMonth;
         }
-        return latestMonthLabel;
+        return defaultReleaseMonth;
     });
 
-    // Sync with global month filter if changed
+    // Keep activeMonth in sync whenever child, defaultReleaseMonth or selectedMonth changes
     useEffect(() => {
         if (selectedMonth && selectedMonth !== "ALL") {
             const found = reports.find(r => r.reportMonth.toLowerCase() === selectedMonth.toLowerCase());
             if (found) {
                 setActiveMonth(found.reportMonth);
+                return;
             }
         }
-    }, [selectedMonth, reports]);
+        setActiveMonth(defaultReleaseMonth);
+    }, [selectedMonth, defaultReleaseMonth, child.releasedReportMonth]);
 
     // Active data for Dashboard 2 (Release Time Data)
     const releaseData = useMemo(() => {
         const found = reports.find(r => r.reportMonth.toLowerCase() === activeMonth.toLowerCase());
-        return found || latestReport;
-    }, [reports, activeMonth, latestReport]);
+        return found || releasedReport || latestReport;
+    }, [reports, activeMonth, releasedReport, latestReport]);
 
     // 1. Compute dynamic analysis for ENROLLMENT TIME DATA (Dashboard 1)
     const enrollmentAnalysis: ChildNutritionAnalysis = useMemo(() => {
@@ -215,9 +299,12 @@ export default function ChildCard({ child, selectedMonth, config }: ChildCardPro
     const enrollmentMonthDisplay = enrollmentData.reportMonth || formatReportMonth(enrollmentData.dateOfEntry);
     const releaseMonthDisplay = releaseData.reportMonth || formatReportMonth(releaseData.dateOfEntry);
 
-    const calculatedMilestones = useMemo(() => {
-        return calculateMilestonesBetween(enrollmentMonthDisplay, releaseMonthDisplay);
-    }, [enrollmentMonthDisplay, releaseMonthDisplay]);
+    const milestoneAssessmentsDisplay = useMemo(() => {
+        if (child.milestoneAssessments !== undefined && child.milestoneAssessments !== null && !isNaN(Number(child.milestoneAssessments))) {
+            return Number(child.milestoneAssessments);
+        }
+        return reports.length > 0 ? reports.length : 1;
+    }, [child.milestoneAssessments, reports.length]);
 
     const hasMultipleMonths = reports.length > 1;
     const recoveryProgress = releaseAnalysis.percentage - enrollmentAnalysis.percentage;
@@ -288,7 +375,7 @@ export default function ChildCard({ child, selectedMonth, config }: ChildCardPro
             </div>
 
             {/* TEMPORARY SUB-MONTH PREVIEW BANNER */}
-            {activeMonth.toLowerCase() !== latestMonthLabel.toLowerCase() && (
+            {activeMonth.toLowerCase() !== defaultReleaseMonth.toLowerCase() && (
                 <div className="bg-amber-50 border-b-2 border-amber-300 px-6 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs">
                     <div className="flex items-center gap-2 text-amber-900 font-bold">
                         <span className="w-2.5 h-2.5 rounded-full bg-amber-500 animate-ping"></span>
@@ -297,11 +384,11 @@ export default function ChildCard({ child, selectedMonth, config }: ChildCardPro
                         </span>
                     </div>
                     <button
-                        onClick={() => setActiveMonth(latestMonthLabel)}
+                        onClick={() => setActiveMonth(defaultReleaseMonth)}
                         className="px-3 py-1 bg-blue-600 hover:bg-blue-700 active:scale-95 text-white rounded-lg text-[11px] font-bold shadow-sm transition-all flex items-center gap-1.5 cursor-pointer"
                     >
                         <span>↩</span>
-                        <span>Restore Latest ({latestMonthLabel})</span>
+                        <span>Restore ({defaultReleaseMonth})</span>
                     </button>
                 </div>
             )}
@@ -346,7 +433,11 @@ export default function ChildCard({ child, selectedMonth, config }: ChildCardPro
                             {/* Date Badge Overlay */}
                             <div className="absolute bottom-2.5 left-2.5 right-2.5 bg-black/75 backdrop-blur-md text-white text-[11px] font-medium py-1.5 px-2.5 rounded-lg text-center flex items-center justify-center gap-1.5 border border-white/20">
                                 <span>📅</span>
-                                <span>Latest: {releaseMonthDisplay}</span>
+                                <span>
+                                    {child.releasedReportMonth && child.releasedReportMonth.toLowerCase() === releaseMonthDisplay.toLowerCase()
+                                        ? "Released"
+                                        : "Latest"}: {releaseMonthDisplay}
+                                </span>
                             </div>
                         </div>
 
@@ -363,7 +454,7 @@ export default function ChildCard({ child, selectedMonth, config }: ChildCardPro
                             <div className="flex items-center justify-between text-xs">
                                 <span className="text-gray-500 font-semibold">Milestone Assessments:</span>
                                 <span className="font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-md border border-emerald-200 text-[11px]">
-                                    {calculatedMilestones} Milestone{calculatedMilestones > 1 ? "s" : ""}
+                                    {milestoneAssessmentsDisplay} Milestone{milestoneAssessmentsDisplay !== 1 ? "s" : ""}
                                 </span>
                             </div>
                         </div>
@@ -541,7 +632,9 @@ export default function ChildCard({ child, selectedMonth, config }: ChildCardPro
                                 </span>
                                 {hasMultipleMonths && (
                                     <span className="text-[9px] font-bold text-emerald-700 mt-0.5">
-                                        Latest Milestone
+                                        {child.releasedReportMonth && child.releasedReportMonth.toLowerCase() === releaseMonthDisplay.toLowerCase()
+                                            ? "Released Milestone"
+                                            : "Latest Milestone"}
                                     </span>
                                 )}
                             </div>
