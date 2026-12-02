@@ -239,6 +239,10 @@ export default function ScholarshipApplyPage() {
         })
         : null;
 
+    const tickerMessage = isAppOpen
+        ? `BSPNWS Educational Scholarship Applications are NOW OPEN!${formattedDeadline ? ` Apply before ${formattedDeadline}.` : " Submit your online application today."}${settings?.announcementMessage ? ` — ${settings.announcementMessage}` : ""}`
+        : `BSPNWS Educational Scholarship Portal — Applications for the upcoming session will be started soon.${formattedDeadline ? ` Previous window closed on ${formattedDeadline}.` : ""}${settings?.announcementMessage ? ` — ${settings.announcementMessage}` : ""}`;
+
     if (loading) {
         return (
             <div className="min-h-screen bg-white flex items-center justify-center">
@@ -254,51 +258,93 @@ export default function ScholarshipApplyPage() {
         <div className="min-h-screen bg-white flex flex-col font-sans">
             <Navbar />
 
-            <div className="pt-20 pb-16 flex-grow container mx-auto px-4 max-w-5xl">
+            {/* Institutional Sub-Header & Moving Announcement Ticker */}
+            <div className="pt-16 sm:pt-20">
+                <div className="bg-gradient-to-r from-[#0d4f8b] via-[#0b6b7a] to-[#11997e] text-white shadow-sm">
+                    <div className="max-w-5xl mx-auto px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs sm:text-sm font-semibold">
+                        <div className="flex items-center gap-3 sm:gap-5 flex-wrap">
+                            <span className="font-bold tracking-wide">Educational Scholarship Portal</span>
+                            <span className="hidden sm:inline text-white/40">|</span>
+                            <span className="text-white/90 text-xs hidden sm:inline">Merit-cum-Means Student Aid</span>
+                        </div>
+                        <span className={`px-3 py-0.5 rounded-full text-[11px] font-bold uppercase tracking-wider ${
+                            isAppOpen
+                                ? "bg-emerald-400/20 text-emerald-50 border border-emerald-200/40"
+                                : "bg-white/15 text-white border border-white/30"
+                        }`}>
+                            {isAppOpen ? "Applications Open" : "Applications Closed"}
+                        </span>
+                    </div>
+                </div>
+
+                {/* Scrolling Announcement Bar */}
+                <div className="bg-white border-b border-slate-200 py-2.5 overflow-hidden">
+                    <div className="animate-marquee whitespace-nowrap flex items-center">
+                        {[...Array(6)].map((_, i) => (
+                            <span key={i} className="text-[#0c3b6e] font-bold text-xs sm:text-sm mx-10 flex items-center gap-2.5">
+                                <span className="inline-block w-2 h-2 rounded-full bg-emerald-600 animate-pulse"></span>
+                                <span>{tickerMessage}</span>
+                            </span>
+                        ))}
+                    </div>
+                </div>
+            </div>
+
+            <div className="py-6 sm:py-8 pb-16 flex-grow container mx-auto px-4 max-w-5xl space-y-6 sm:space-y-8">
+                {/* Sub-Notice Information Strip */}
+                <div className="bg-slate-100 border border-slate-200 rounded-md px-4 py-3 text-xs sm:text-sm text-slate-700 leading-relaxed">
+                    {isAppOpen
+                        ? (settings?.announcementMessage || "Scholarship applications are open. Please upload clear income certificate and marksheet copies before submitting the form below.")
+                        : (settings?.announcementMessage || "Applications for the current scholarship window are closed. Please check back later or monitor the Notice board for the upcoming scholarship announcement.")}
+                </div>
+
+                {/* Professional Hero Banner Card */}
+                <div className="relative aspect-[3/2] sm:aspect-[16/9] w-full rounded-2xl overflow-hidden shadow-lg border border-slate-200 bg-slate-900">
+                    <Image
+                        src="/scholarship-bg.jpg"
+                        alt="BSPNWS Educational Scholarship Distribution"
+                        fill
+                        priority
+                        className="object-cover object-[center_22%]"
+                    />
+                    <div className="absolute inset-0 bg-gradient-to-t from-slate-950/85 via-slate-900/20 to-transparent flex flex-col justify-end p-5 sm:p-8">
+                        <span className="inline-block w-fit px-2.5 py-0.5 mb-2 rounded-full bg-white/15 backdrop-blur-sm border border-white/25 text-[10px] sm:text-xs font-bold uppercase tracking-wider text-emerald-200">
+                            Burdwan Sadar Pyara Nutrition Welfare Society
+                        </span>
+                        <h1 className="text-lg sm:text-3xl font-black text-white tracking-tight leading-tight mb-1">
+                            Educational Scholarship Program
+                        </h1>
+                        <p className="text-slate-200 text-xs sm:text-sm font-medium leading-relaxed max-w-2xl">
+                            Supporting meritorious students from economically disadvantaged backgrounds to continue their secondary and higher education.
+                        </p>
+                    </div>
+                </div>
+
                 {!isAppOpen ? (
                     // Portal Closed UI
-                    <div className="max-w-2xl mx-auto my-12 bg-slate-50 rounded-lg p-10 sm:p-16 border border-slate-200 text-center">
-                        <div className="w-16 h-16 bg-slate-100 rounded-full flex items-center justify-center mx-auto mb-6 text-slate-600">
-                            <svg className="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <div className="w-full bg-slate-50 rounded-xl p-8 sm:p-12 border border-slate-200 text-center">
+                        <div className="w-14 h-14 bg-white border border-slate-200 rounded-full flex items-center justify-center mx-auto mb-5 text-slate-600 shadow-xs">
+                            <svg className="w-7 h-7" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="1.5" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
                             </svg>
                         </div>
-                        <h1 className="text-2xl sm:text-3xl font-bold text-slate-900 mb-3 tracking-tight">
+                        <h2 className="text-xl sm:text-2xl font-bold text-slate-900 mb-2.5 tracking-tight">
                             Applications Currently Closed
-                        </h1>
-                        <p className="text-slate-600 font-normal text-base leading-relaxed mb-8">
+                        </h2>
+                        <p className="text-slate-600 font-normal text-sm sm:text-base leading-relaxed max-w-xl mx-auto mb-6">
                             Thank you for your interest in our scholarship program. Applications are currently not being accepted. Please check back later for the next application window.
                         </p>
                         {formattedDeadline && (
-                            <div className="inline-block px-5 py-3 bg-white border border-slate-200 rounded-lg text-sm font-medium text-slate-700">
+                            <div className="inline-block px-5 py-2.5 bg-white border border-slate-200 rounded-lg text-sm font-medium text-slate-700">
                                 Previous window closed on {formattedDeadline}
                             </div>
                         )}
                     </div>
                 ) : (
                     // Portal Open UI
-                    <div className="space-y-10">
-                        {/* Hero Banner */}
-                        <div className="relative aspect-[3/2] w-full rounded-2xl overflow-hidden shadow-lg border border-slate-200">
-                            <Image
-                                src="/scholarship_distribution_v3.jpg"
-                                alt="Scholarship Support Program"
-                                fill
-                                priority
-                                className="object-cover"
-                            />
-                            <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-black/10 to-transparent flex flex-col justify-end p-6 sm:p-10">
-                                <h1 className="text-xl sm:text-3xl font-black text-white tracking-tight leading-tight mb-1 sm:mb-2">
-                                    Educational Scholarship Program
-                                </h1>
-                                <p className="text-slate-200 text-xs sm:text-sm font-semibold leading-relaxed max-w-2xl">
-                                    Supporting students from underprivileged backgrounds to continue their secondary and higher education.
-                                </p>
-                            </div>
-                        </div>
-
+                    <div className="space-y-8">
                         {/* Status Card */}
-                        <div className="bg-slate-50 rounded-lg p-8 border border-slate-200">
+                        <div className="bg-slate-50 rounded-xl p-6 sm:p-8 border border-slate-200">
                             <div className="flex items-start gap-4">
                                 <div className="w-12 h-12 bg-slate-200 rounded-lg flex items-center justify-center shrink-0 mt-1">
                                     <svg className="w-6 h-6 text-slate-700" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -327,7 +373,7 @@ export default function ScholarshipApplyPage() {
                         </div>
 
                         {/* Application Form */}
-                        <div className="bg-white rounded-lg p-8 sm:p-10 border border-slate-200 shadow-sm">
+                        <div className="bg-white rounded-xl p-6 sm:p-10 border border-slate-200 shadow-sm">
                             <div className="mb-10 pb-8 border-b border-slate-200">
                                 <h1 className="text-2xl sm:text-3xl font-bold text-slate-900 tracking-tight mb-2">Scholarship Application Form</h1>
                                 <p className="text-sm text-slate-600 font-normal">Complete all required fields marked with <span className="text-red-600">*</span></p>

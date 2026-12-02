@@ -139,37 +139,37 @@ export default function Navbar() {
         ref={navRef}
         className="fixed top-0 left-0 right-0 z-50 bg-white/95 backdrop-blur-md border-b border-gray-100 shadow-sm"
       >
-        <div className="max-w-[1400px] mx-auto px-4 h-16 sm:h-20 flex items-center justify-between gap-2">
+        <div className="w-full max-w-[1680px] mx-auto px-2.5 sm:px-4 xl:px-5 h-16 sm:h-20 flex items-center justify-between gap-2 xl:gap-3">
           {/* Logo */}
-          <Link href="/" className="flex-shrink-0 flex items-center gap-2 group min-w-0">
-            <div className="relative w-10 h-10 sm:w-12 sm:h-12 flex-shrink-0 transition-transform group-hover:scale-105">
+          <Link href="/" className="flex-shrink-0 flex items-center gap-2 group">
+            <div className="relative w-8 h-8 sm:w-9 sm:h-9 xl:w-10 xl:h-10 flex-shrink-0 transition-transform group-hover:scale-105">
               <Image src="/logo.jpg" alt="Logo" fill className="object-contain rounded-full border border-gray-100" />
             </div>
-            <div className="flex flex-col min-w-0">
-              <span className="text-sm sm:text-base lg:text-lg font-black tracking-tighter text-gray-900 leading-none truncate">
-                <span className={forceMobile ? "hidden" : "hidden xl:inline"}>Burdwan Sadar Pyara Nutrition</span>
-                <span className={forceMobile ? "inline" : "xl:hidden"}>BSPNWS</span>
+            <div className="flex flex-col">
+              <span className="text-sm sm:text-base min-[1500px]:text-sm min-[1680px]:text-base font-black tracking-tight text-gray-900 leading-none whitespace-nowrap">
+                <span className={forceMobile ? "hidden" : "hidden min-[1500px]:inline"}>Burdwan Sadar Pyara Nutrition</span>
+                <span className={forceMobile ? "inline" : "min-[1500px]:hidden"}>BSPNWS</span>
               </span>
-              <span className="text-[9px] sm:text-[10px] font-bold text-primary uppercase tracking-widest leading-none mt-0.5">
+              <span className="text-[8px] sm:text-[9px] font-bold text-primary uppercase tracking-wider sm:tracking-widest leading-none mt-0.5 whitespace-nowrap">
                 Welfare Society
               </span>
             </div>
           </Link>
 
           {/* Desktop Nav Links */}
-          <div className={forceMobile ? "hidden" : "hidden xl:flex items-center space-x-0.5 xl:space-x-1.5 flex-nowrap py-2"}>
+          <div className={forceMobile ? "hidden" : "hidden xl:flex items-center gap-0.5 min-[1640px]:gap-1.5 flex-nowrap py-2 flex-shrink-0"}>
             {navLinks.map((link) =>
               link.children ? (
                 <div key={link.label} className="relative group py-2">
                   <button
                     onClick={() => toggleDropdown(link.label)}
-                    className={`px-1.5 xl:px-2.5 flex items-center text-[11px] xl:text-xs font-bold transition-colors whitespace-nowrap ${
+                    className={`px-1 min-[1360px]:px-1.5 min-[1640px]:px-2 flex items-center text-[11px] min-[1640px]:text-xs font-bold transition-colors whitespace-nowrap ${
                       activeDropdown === link.label ? "text-primary" : "text-gray-600 hover:text-primary"
                     }`}
                   >
                     {link.label}
                     <svg
-                      className={`ml-1 w-3.5 h-3.5 transition-transform ${
+                      className={`ml-0.5 w-3 h-3 transition-transform ${
                         activeDropdown === link.label ? "rotate-180 text-primary" : "group-hover:rotate-180"
                       }`}
                       fill="none" stroke="currentColor" viewBox="0 0 24 24"
@@ -196,8 +196,8 @@ export default function Navbar() {
                   href={link.href!}
                   className={
                     link.highlight
-                      ? "px-4 py-2 bg-gradient-to-r from-rose-500 to-red-600 hover:from-rose-600 hover:to-red-700 text-white rounded-full text-[11px] xl:text-xs font-black whitespace-nowrap transition-all duration-300 shadow-md shadow-rose-500/25 hover:shadow-lg hover:shadow-rose-500/35 hover:-translate-y-0.5 active:translate-y-0 active:scale-95"
-                      : `px-1.5 xl:px-2.5 py-2 text-[11px] xl:text-xs font-bold whitespace-nowrap transition-colors ${
+                      ? "ml-0.5 px-2.5 py-1.5 min-[1640px]:px-3.5 min-[1640px]:py-2 bg-gradient-to-r from-rose-500 to-red-600 hover:from-rose-600 hover:to-red-700 text-white rounded-full text-[11px] min-[1640px]:text-xs font-black whitespace-nowrap transition-all duration-300 shadow-md shadow-rose-500/25 hover:shadow-lg hover:shadow-rose-500/35 hover:-translate-y-0.5 active:translate-y-0 active:scale-95"
+                      : `px-1 min-[1360px]:px-1.5 min-[1640px]:px-2 py-2 text-[11px] min-[1640px]:text-xs font-bold whitespace-nowrap transition-colors ${
                           pathname === link.href
                             ? "text-primary"
                             : "text-gray-600 hover:text-primary"
@@ -211,11 +211,11 @@ export default function Navbar() {
           </div>
 
           {/* Right Side Actions */}
-          <div className="flex-shrink-0 flex items-center gap-1.5 sm:gap-4">
+          <div className="flex-shrink-0 flex items-center gap-1.5 sm:gap-2 min-[1640px]:gap-3">
             {/* Contact Us */}
             <Link
               href="/contact"
-              className="inline-flex bg-primary text-white px-2.5 py-1.5 sm:px-5 sm:py-2.5 rounded-lg sm:rounded-xl font-bold hover:bg-green-600 transition-all shadow-lg shadow-primary/20 text-[9px] sm:text-sm whitespace-nowrap animate-fade-in"
+              className="inline-flex bg-primary text-white px-2.5 py-1.5 sm:px-3 sm:py-1.5 min-[1640px]:px-4 min-[1640px]:py-2 rounded-lg sm:rounded-xl font-bold hover:bg-green-600 transition-all shadow-md shadow-primary/20 text-[10px] sm:text-xs min-[1640px]:text-sm whitespace-nowrap animate-fade-in"
             >
               Contact Us
             </Link>
@@ -223,20 +223,20 @@ export default function Navbar() {
             {/* Login Button */}
             <Link
               href="/login"
-              className="flex items-center bg-white/70 backdrop-blur-md border border-gray-100 shadow-md sm:shadow-xl rounded-lg sm:rounded-2xl px-2.5 py-1.5 sm:px-5 sm:py-2.5 hover:bg-white hover:border-gray-200 hover:shadow-lg transition-all group"
+              className="flex-shrink-0 flex items-center bg-white/80 backdrop-blur-md border border-gray-200/80 shadow-md sm:shadow-lg rounded-lg sm:rounded-xl px-2 py-1.5 sm:px-2.5 sm:py-1.5 min-[1640px]:px-3.5 min-[1640px]:py-2 hover:bg-white hover:border-gray-300 hover:shadow-lg transition-all group whitespace-nowrap"
             >
-              <div className="w-5 h-5 sm:w-8 sm:h-8 bg-gray-900 rounded-md sm:rounded-lg flex items-center justify-center text-white mr-1 sm:mr-3 group-hover:bg-primary transition-colors">
-                <svg className="w-3 h-3 sm:w-4 sm:h-4" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+              <div className="w-5 h-5 sm:w-6 sm:h-6 bg-gray-900 rounded-md sm:rounded-lg flex items-center justify-center text-white mr-1.5 group-hover:bg-primary transition-colors flex-shrink-0">
+                <svg className="w-3 h-3 sm:w-3.5 sm:h-3.5" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
                   <path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2" /><circle cx="12" cy="7" r="4" />
                 </svg>
               </div>
-              <span className="text-[9px] sm:text-sm font-black text-gray-900 uppercase tracking-wider sm:tracking-widest">Login</span>
+              <span className="text-[10px] sm:text-xs min-[1640px]:text-sm font-black text-gray-900 uppercase tracking-wider">Login</span>
             </Link>
 
-            {/* Hamburger — mobile only */}
+            {/* Hamburger — mobile/tablet only */}
             <button
               onClick={() => setMobileOpen(!mobileOpen)}
-              className={`${forceMobile ? "flex" : "xl:hidden flex"} items-center justify-center w-7 h-7 sm:w-10 sm:h-10 rounded-lg sm:rounded-xl bg-gray-100 hover:bg-gray-200 transition-colors`}
+              className={`${forceMobile ? "flex" : "xl:hidden flex"} items-center justify-center w-8 h-8 sm:w-9 sm:h-9 rounded-lg sm:rounded-xl bg-gray-100 hover:bg-gray-200 transition-colors flex-shrink-0`}
               aria-label="Toggle navigation"
             >
               {mobileOpen ? (
