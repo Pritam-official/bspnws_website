@@ -10,7 +10,9 @@ export async function GET() {
             setting = await ScholarshipSetting.create({
                 isOpen: false,
                 endDate: null,
-                announcementMessage: ''
+                announcementMessage: '',
+                schools: [],
+                statusCheckEnabled: true
             });
         }
         return NextResponse.json(setting, { status: 200 });
@@ -24,16 +26,27 @@ export async function PUT(req: Request) {
     try {
         await connectDB();
         const data = await req.json();
-        const { isOpen, endDate, announcementMessage } = data;
+        const { isOpen, endDate, announcementMessage, schools, statusCheckEnabled } = data;
+
+        const updateFields: Record<string, any> = {};
+        if (isOpen !== undefined) updateFields.isOpen = Boolean(isOpen);
+        if (endDate !== undefined) updateFields.endDate = endDate ? new Date(endDate) : null;
+        if (announcementMessage !== undefined) updateFields.announcementMessage = announcementMessage || '';
+        if (statusCheckEnabled !== undefined) updateFields.statusCheckEnabled = Boolean(statusCheckEnabled);
+        if (Array.isArray(schools)) {
+            updateFields.schools = Array.from(
+                new Set(
+                    schools
+                        .map((s: any) => String(s).trim())
+                        .filter((s: string) => s.length > 0)
+                )
+            );
+        }
 
         const updatedSetting = await ScholarshipSetting.findOneAndUpdate(
             {},
             {
-                $set: {
-                    isOpen,
-                    endDate: endDate ? new Date(endDate) : null,
-                    announcementMessage: announcementMessage || ''
-                }
+                $set: updateFields
             },
             { upsert: true, new: true, runValidators: true }
         );

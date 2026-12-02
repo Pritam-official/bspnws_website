@@ -14,9 +14,24 @@ const ScholarshipSettingSchema = new Schema(
             type: String,
             default: "",
         },
+        schools: {
+            type: [String],
+            default: [],
+        },
+        statusCheckEnabled: {
+            type: Boolean,
+            default: true,
+        },
     },
     { timestamps: true }
 );
+
+if (models && models.ScholarshipSetting) {
+    const paths = models.ScholarshipSetting.schema.paths;
+    if (!paths.schools || !paths.statusCheckEnabled) {
+        delete (models as any).ScholarshipSetting;
+    }
+}
 
 const ScholarshipSetting = models.ScholarshipSetting || model("ScholarshipSetting", ScholarshipSettingSchema);
 

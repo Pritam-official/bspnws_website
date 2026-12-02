@@ -2,6 +2,12 @@ import mongoose, { Schema, model, models } from "mongoose";
 
 const ScholarshipApplicationSchema = new Schema(
     {
+        applicationId: {
+            type: String,
+            unique: true,
+            sparse: true,
+            trim: true,
+        },
         fullName: {
             type: String,
             required: [true, "Please provide the student's full name"],
@@ -70,6 +76,14 @@ const ScholarshipApplicationSchema = new Schema(
             type: Number,
             required: [true, "Please provide the obtained marks"],
         },
+        schoolLevelRank: {
+            type: String,
+            default: "",
+        },
+        westBengalStateRank: {
+            type: String,
+            default: "",
+        },
         incomeCertificate: {
             type: String,
             required: [true, "Please upload the income certificate"],
@@ -90,6 +104,13 @@ const ScholarshipApplicationSchema = new Schema(
     },
     { timestamps: true }
 );
+
+if (models && models.ScholarshipApplication) {
+    const paths = models.ScholarshipApplication.schema.paths;
+    if (!paths.applicationId || !paths.schoolLevelRank || !paths.westBengalStateRank) {
+        delete (models as any).ScholarshipApplication;
+    }
+}
 
 const ScholarshipApplication = models.ScholarshipApplication || model("ScholarshipApplication", ScholarshipApplicationSchema);
 

@@ -3,6 +3,7 @@ import connectDB from '@/lib/mongodb';
 import ScholarshipSetting from '@/models/ScholarshipSetting';
 import ScholarshipApplication from '@/models/ScholarshipApplication';
 import { uploadDocToCloudinary } from '@/lib/cloudinary';
+import { generateUniqueScholarshipApplicationId } from '@/lib/scholarshipUtils';
 
 export async function POST(req: Request) {
     try {
@@ -142,8 +143,11 @@ export async function POST(req: Request) {
             }
         }
 
-        // 5. Create Database Entry
+        // 5. Generate unique 10-digit Application ID & Create Database Entry
+        const applicationId = await generateUniqueScholarshipApplicationId();
+
         const newApplication = await ScholarshipApplication.create({
+            applicationId,
             fullName: data.fullName,
             phoneNumber: data.phoneNumber,
             dob: new Date(data.dob),
@@ -161,6 +165,8 @@ export async function POST(req: Request) {
             otherBoard: data.board === 'Other' ? data.otherBoard : '',
             examination: data.examination,
             obtainedMarks: Number(data.obtainedMarks),
+            schoolLevelRank: data.schoolLevelRank || '',
+            westBengalStateRank: data.westBengalStateRank || '',
             incomeCertificate: incomeCertificateUrl,
             resultCopy: resultCopyUrl,
             whyApply: data.whyApply || '',

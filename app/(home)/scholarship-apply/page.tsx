@@ -1,15 +1,29 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import Navbar from "@/components/shared/Navbar";
 import Image from "next/image";
+import { downloadScholarshipApplicationPdf, ScholarshipPdfData } from "@/lib/generateScholarshipPdf";
 
 export default function ScholarshipApplyPage() {
     const [settings, setSettings] = useState<any>(null);
     const [loading, setLoading] = useState(true);
+    const [showPreview, setShowPreview] = useState(false);
     const [isSubmitting, setIsSubmitting] = useState(false);
     const [submitSuccess, setSubmitSuccess] = useState(false);
+    const [submittedApplicationId, setSubmittedApplicationId] = useState("");
+    const [submittedApplicationData, setSubmittedApplicationData] = useState<ScholarshipPdfData | null>(null);
+    const [downloadingPdf, setDownloadingPdf] = useState(false);
+    const [copiedAppId, setCopiedAppId] = useState(false);
     const [declarationChecked, setDeclarationChecked] = useState(false);
+    const formCardRef = useRef<HTMLDivElement>(null);
+
+    // Status & Eligibility Check state
+    const [statusAppIdInput, setStatusAppIdInput] = useState("");
+    const [checkingStatus, setCheckingStatus] = useState(false);
+    const [statusCheckError, setStatusCheckError] = useState("");
+    const [statusResult, setStatusResult] = useState<ScholarshipPdfData | null>(null);
+    const [downloadingApprovedPdf, setDownloadingApprovedPdf] = useState(false);
 
     // Form fields
     const [formData, setFormData] = useState({
@@ -30,6 +44,8 @@ export default function ScholarshipApplyPage() {
         otherBoard: "",
         examination: "",
         obtainedMarks: "",
+        schoolLevelRank: "",
+        westBengalStateRank: "",
         whyApply: "",
     });
 
@@ -126,7 +142,14 @@ export default function ScholarshipApplyPage() {
         reader.readAsDataURL(file);
     };
 
-    const handleSubmit = async (e: React.FormEvent) => {
+    const scrollToFormCard = () => {
+        setTimeout(() => {
+            formCardRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+        }, 50);
+    };
+
+    // Step 1: Validate inputs and open the Final Preview section
+    const handlePreviewSubmit = (e: React.FormEvent) => {
         e.preventDefault();
 
         const newErrors: Record<string, string> = {};
@@ -174,6 +197,12 @@ export default function ScholarshipApplyPage() {
             return;
         }
 
+        setShowPreview(true);
+        scrollToFormCard();
+    };
+
+    // Step 2: Confirm Final Submission from the Final Preview section
+    const handleFinalSubmit = async () => {
         setIsSubmitting(true);
 
         try {
@@ -192,6 +221,34 @@ export default function ScholarshipApplyPage() {
             const responseData = await res.json();
 
             if (res.ok && responseData.success) {
+                const assignedId = responseData.data?.applicationId || "";
+                setSubmittedApplicationId(assignedId);
+                setSubmittedApplicationData({
+                    applicationId: assignedId,
+                    fullName: formData.fullName,
+                    phoneNumber: formData.phoneNumber,
+                    dob: formData.dob,
+                    gender: formData.gender,
+                    email: formData.email,
+                    address: formData.address,
+                    date: formData.date,
+                    fatherName: formData.fatherName,
+                    fatherOccupation: formData.fatherOccupation,
+                    motherOccupation: formData.motherOccupation,
+                    familyAnnualIncome: formData.familyAnnualIncome,
+                    schoolName: formData.schoolName,
+                    board: formData.board,
+                    otherBoard: formData.otherBoard,
+                    examination: formData.examination,
+                    obtainedMarks: formData.obtainedMarks,
+                    schoolLevelRank: formData.schoolLevelRank,
+                    westBengalStateRank: formData.westBengalStateRank,
+                    whyApply: formData.whyApply,
+                    incomeCertificateName: files.incomeCertificate?.name,
+                    resultCopyName: files.resultCopy?.name,
+                });
+                setShowPreview(false);
+                setCopiedAppId(false);
                 setSubmitSuccess(true);
                 setFormData({
                     fullName: "",
@@ -211,6 +268,8 @@ export default function ScholarshipApplyPage() {
                     otherBoard: "",
                     examination: "",
                     obtainedMarks: "",
+                    schoolLevelRank: "",
+                    westBengalStateRank: "",
                     whyApply: "",
                 });
                 setFiles({
@@ -226,6 +285,33 @@ export default function ScholarshipApplyPage() {
             alert("An error occurred during submission. Please check your network and try again.");
         } finally {
             setIsSubmitting(false);
+        }
+    };
+
+    const isStatusCheckEnabled = settings?.statusCheckEnabled !== false;
+
+    const handleCheckStatus = async (e: React.FormEvent) => {
+        e.preventDefault();
+        const cleanedId = statusAppIdInput.trim();
+        if (!cleanedId) {
+            setStatusCheckError("Please enter your 10-digit Application ID.");
+            return;
+        }
+        setCheckingStatus(true);
+        setStatusCheckError("");
+        try {
+            const res = await fetch(`/api/scholarship/check-status?applicationId=${encodeURIComponent(cleanedId)}`);
+            const json = await res.json();
+            if (res.ok && json.success && json.data) {
+                setStatusResult(json.data);
+            } else {
+                setStatusCheckError(json.error || "Application ID not found.");
+            }
+        } catch (err) {
+            console.error("Failed to check scholarship status:", err);
+            setStatusCheckError("Network error. Please try again.");
+        } finally {
+            setCheckingStatus(false);
         }
     };
 
@@ -261,7 +347,7 @@ export default function ScholarshipApplyPage() {
             {/* Institutional Sub-Header & Moving Announcement Ticker */}
             <div className="pt-16 sm:pt-20">
                 <div className="bg-gradient-to-r from-[#0d4f8b] via-[#0b6b7a] to-[#11997e] text-white shadow-sm">
-                    <div className="max-w-5xl mx-auto px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs sm:text-sm font-semibold">
+                    <div className={`${isStatusCheckEnabled ? "max-w-7xl" : "max-w-5xl"} mx-auto px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs sm:text-sm font-semibold`}>
                         <div className="flex items-center gap-3 sm:gap-5 flex-wrap">
                             <span className="font-bold tracking-wide">Educational Scholarship Portal</span>
                             <span className="hidden sm:inline text-white/40">|</span>
@@ -290,7 +376,7 @@ export default function ScholarshipApplyPage() {
                 </div>
             </div>
 
-            <div className="py-6 sm:py-8 pb-16 flex-grow container mx-auto px-4 max-w-5xl space-y-6 sm:space-y-8">
+            <div className={`py-6 sm:py-8 pb-16 flex-grow container mx-auto px-4 ${isStatusCheckEnabled ? "max-w-7xl" : "max-w-5xl"} space-y-6 sm:space-y-8`}>
                 {/* Sub-Notice Information Strip */}
                 <div className="bg-slate-100 border border-slate-200 rounded-md px-4 py-3 text-xs sm:text-sm text-slate-700 leading-relaxed">
                     {isAppOpen
@@ -298,26 +384,102 @@ export default function ScholarshipApplyPage() {
                         : (settings?.announcementMessage || "Applications for the current scholarship window are closed. Please check back later or monitor the Notice board for the upcoming scholarship announcement.")}
                 </div>
 
-                {/* Professional Hero Banner Card */}
-                <div className="relative aspect-[3/2] sm:aspect-[16/9] w-full rounded-2xl overflow-hidden shadow-lg border border-slate-200 bg-slate-900">
-                    <Image
-                        src="/scholarship-bg.jpg"
-                        alt="BSPNWS Educational Scholarship Distribution"
-                        fill
-                        priority
-                        className="object-cover object-[center_22%]"
-                    />
-                    <div className="absolute inset-0 bg-gradient-to-t from-slate-950/85 via-slate-900/20 to-transparent flex flex-col justify-end p-5 sm:p-8">
-                        <span className="inline-block w-fit px-2.5 py-0.5 mb-2 rounded-full bg-white/15 backdrop-blur-sm border border-white/25 text-[10px] sm:text-xs font-bold uppercase tracking-wider text-emerald-200">
-                            Burdwan Sadar Pyara Nutrition Welfare Society
-                        </span>
-                        <h1 className="text-lg sm:text-3xl font-black text-white tracking-tight leading-tight mb-1">
-                            Educational Scholarship Program
-                        </h1>
-                        <p className="text-slate-200 text-xs sm:text-sm font-medium leading-relaxed max-w-2xl">
-                            Supporting meritorious students from economically disadvantaged backgrounds to continue their secondary and higher education.
-                        </p>
+                {/* Top Row: Professional Hero Banner + Scholarship Status & Eligibility Section */}
+                <div className={`grid grid-cols-1 ${isStatusCheckEnabled ? "lg:grid-cols-12 gap-6 items-stretch" : ""}`}>
+                    {/* Left: Hero Banner Card */}
+                    <div className={`relative aspect-[3/2] sm:aspect-[16/9] ${isStatusCheckEnabled ? "lg:col-span-8 lg:aspect-auto lg:min-h-[380px]" : "w-full"} rounded-2xl overflow-hidden shadow-lg border border-slate-200 bg-slate-900`}>
+                        <Image
+                            src="/scholarship-bg.jpg"
+                            alt="BSPNWS Educational Scholarship Distribution"
+                            fill
+                            priority
+                            className="object-cover object-[center_22%]"
+                        />
+                        <div className="absolute inset-0 bg-gradient-to-t from-slate-950/85 via-slate-900/20 to-transparent flex flex-col justify-end p-5 sm:p-8">
+                            <span className="inline-block w-fit px-2.5 py-0.5 mb-2 rounded-full bg-white/15 backdrop-blur-sm border border-white/25 text-[10px] sm:text-xs font-bold uppercase tracking-wider text-emerald-200">
+                                Burdwan Sadar Pyara Nutrition Welfare Society
+                            </span>
+                            <h1 className="text-lg sm:text-3xl font-black text-white tracking-tight leading-tight mb-1">
+                                Educational Scholarship Program
+                            </h1>
+                            <p className="text-slate-200 text-xs sm:text-sm font-medium leading-relaxed max-w-2xl">
+                                Supporting meritorious students from economically disadvantaged backgrounds to continue their secondary and higher education.
+                            </p>
+                        </div>
                     </div>
+
+                    {/* Right: Admin-Controlled Scholarship Status & Eligibility Section */}
+                    {isStatusCheckEnabled && (
+                        <div className="lg:col-span-4 bg-gradient-to-br from-slate-50 via-white to-blue-50/40 rounded-2xl border border-slate-200 shadow-lg p-6 sm:p-7 flex flex-col justify-between">
+                            <div>
+                                <div className="flex items-center justify-between gap-2 pb-4 border-b border-slate-200">
+                                    <div>
+                                        <span className="inline-block px-2.5 py-0.5 rounded-full bg-blue-100 text-blue-900 text-[10px] font-black uppercase tracking-widest mb-1.5">
+                                            Applicant Verification
+                                        </span>
+                                        <h2 className="text-lg sm:text-xl font-extrabold text-slate-900 tracking-tight">
+                                            Scholarship Status &amp; Eligibility
+                                        </h2>
+                                    </div>
+                                    <div className="w-10 h-10 rounded-xl bg-blue-950 text-white flex items-center justify-center shrink-0 shadow-sm">
+                                        <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
+                                        </svg>
+                                    </div>
+                                </div>
+
+                                <p className="text-xs sm:text-sm text-slate-600 leading-relaxed mt-4 mb-5">
+                                    Check whether your application has been approved and if you are eligible for the <strong>BSPNWS Educational Scholarship</strong> using your 10-digit Application Number.
+                                </p>
+
+                                <form onSubmit={handleCheckStatus} className="space-y-4">
+                                    <div className="space-y-1.5">
+                                        <label className="text-xs font-bold text-slate-800 uppercase tracking-wider block">
+                                            Application Number / ID
+                                        </label>
+                                        <input
+                                            type="text"
+                                            maxLength={10}
+                                            value={statusAppIdInput}
+                                            onChange={(e) => {
+                                                setStatusAppIdInput(e.target.value.replace(/\D/g, ""));
+                                                if (statusCheckError) setStatusCheckError("");
+                                            }}
+                                            placeholder="Enter 10-digit Application ID"
+                                            className="w-full px-4 py-3 rounded-xl bg-white border border-slate-300 focus:border-blue-900 focus:ring-2 focus:ring-blue-100 font-mono text-sm font-bold text-slate-900 placeholder:font-sans placeholder:font-normal placeholder:text-slate-400 outline-none transition-all"
+                                        />
+                                        {statusCheckError && (
+                                            <p className="text-xs font-semibold text-rose-600 mt-1">{statusCheckError}</p>
+                                        )}
+                                    </div>
+
+                                    <button
+                                        type="submit"
+                                        disabled={checkingStatus}
+                                        className="w-full bg-gradient-to-r from-[#0d4f8b] to-[#0b6b7a] hover:from-[#0a3f70] hover:to-[#095966] disabled:opacity-60 text-white font-bold py-3 px-4 rounded-xl shadow-md transition-all flex items-center justify-center gap-2 text-sm cursor-pointer"
+                                    >
+                                        {checkingStatus ? (
+                                            <>
+                                                <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin"></div>
+                                                <span>Checking Status...</span>
+                                            </>
+                                        ) : (
+                                            <>
+                                                <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2.2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+                                                </svg>
+                                                <span>Check Status &amp; Eligibility</span>
+                                            </>
+                                        )}
+                                    </button>
+                                </form>
+                            </div>
+
+                            <div className="mt-5 pt-4 border-t border-slate-200/80 text-[11px] text-slate-500 flex items-center justify-between gap-2">
+                                <span>Approved students can download their approved PDF slip directly.</span>
+                            </div>
+                        </div>
+                    )}
                 </div>
 
                 {!isAppOpen ? (
@@ -372,14 +534,27 @@ export default function ScholarshipApplyPage() {
                             </div>
                         </div>
 
-                        {/* Application Form */}
-                        <div className="bg-white rounded-xl p-6 sm:p-10 border border-slate-200 shadow-sm">
-                            <div className="mb-10 pb-8 border-b border-slate-200">
-                                <h1 className="text-2xl sm:text-3xl font-bold text-slate-900 tracking-tight mb-2">Scholarship Application Form</h1>
-                                <p className="text-sm text-slate-600 font-normal">Complete all required fields marked with <span className="text-red-600">*</span></p>
+                        {/* Application Form / Final Preview Container */}
+                        <div ref={formCardRef} className="bg-white rounded-xl p-6 sm:p-10 border border-slate-200 shadow-sm scroll-mt-24">
+                            {/* Step Indicator */}
+                            <div className="flex items-center gap-3 mb-6">
+                                <span className={`px-3 py-1 rounded-full text-xs font-bold border ${!showPreview ? "bg-slate-900 text-white border-slate-900" : "bg-emerald-50 text-emerald-700 border-emerald-200"}`}>
+                                    {!showPreview ? "Step 1 of 2: Application Form" : "✓ Step 1 Complete"}
+                                </span>
+                                <span className="h-px w-6 bg-slate-200" />
+                                <span className={`px-3 py-1 rounded-full text-xs font-bold border ${showPreview ? "bg-blue-950 text-white border-blue-950" : "bg-slate-100 text-slate-500 border-slate-200"}`}>
+                                    Step 2 of 2: Final Preview & Submit
+                                </span>
                             </div>
 
-                            <form onSubmit={handleSubmit} className="space-y-10">
+                            {!showPreview ? (
+                                <>
+                                    <div className="mb-10 pb-8 border-b border-slate-200">
+                                        <h1 className="text-2xl sm:text-3xl font-bold text-slate-900 tracking-tight mb-2">Scholarship Application Form</h1>
+                                        <p className="text-sm text-slate-600 font-normal">Complete all required fields marked with <span className="text-red-600">*</span>. Clicking Submit will open the Final Preview before submission.</p>
+                                    </div>
+
+                                    <form onSubmit={handlePreviewSubmit} className="space-y-10">
                                 {/* Section 1: Personal Info */}
                                 <div>
                                     <h3 className="text-sm font-bold text-slate-900 uppercase tracking-widest mb-6 pb-3 border-b border-slate-100 flex items-center gap-3">
@@ -574,14 +749,23 @@ export default function ScholarshipApplyPage() {
                                             <label className="text-xs font-semibold text-slate-900 uppercase tracking-wide flex items-center gap-1">
                                                 School/Institute Name <span className="text-red-600">*</span>
                                             </label>
-                                            <input
-                                                type="text"
+                                            <select
                                                 name="schoolName"
                                                 value={formData.schoolName}
                                                 onChange={handleTextChange}
-                                                className={`w-full px-4 py-2.5 rounded-lg bg-white border font-normal text-slate-900 placeholder:text-slate-400 text-sm outline-none transition-colors ${errors.schoolName ? 'border-red-500 focus:border-red-600 focus:ring-1 focus:ring-red-100' : 'border-slate-300 focus:border-slate-900 focus:ring-1 focus:ring-slate-100'}`}
-                                                placeholder="Full name of institution"
-                                            />
+                                                className={`w-full px-4 py-2.5 rounded-lg bg-white border font-normal text-slate-900 appearance-none text-sm outline-none transition-colors ${errors.schoolName ? 'border-red-500 focus:border-red-600 focus:ring-1 focus:ring-red-100' : 'border-slate-300 focus:border-slate-900 focus:ring-1 focus:ring-slate-100'}`}
+                                            >
+                                                <option value="" disabled>
+                                                    {Array.isArray(settings?.schools) && settings.schools.length > 0
+                                                        ? "Select School / Institute"
+                                                        : "No schools available — contact Admin"}
+                                                </option>
+                                                {(Array.isArray(settings?.schools) ? settings.schools : []).map((school: string) => (
+                                                    <option key={school} value={school}>
+                                                        {school}
+                                                    </option>
+                                                ))}
+                                            </select>
                                             {errors.schoolName && <p className="text-red-600 text-xs font-medium">{errors.schoolName}</p>}
                                         </div>
 
@@ -652,6 +836,46 @@ export default function ScholarshipApplyPage() {
                                                 placeholder="Total marks obtained"
                                             />
                                             {errors.obtainedMarks && <p className="text-red-600 text-xs font-medium">{errors.obtainedMarks}</p>}
+                                        </div>
+
+                                        <div className="space-y-2">
+                                            <label className="text-xs font-semibold text-slate-900 uppercase tracking-wide flex items-center gap-1">
+                                                School Level Rank <span className="text-slate-400 font-normal">(Optional)</span>
+                                            </label>
+                                            <select
+                                                name="schoolLevelRank"
+                                                value={formData.schoolLevelRank}
+                                                onChange={handleTextChange}
+                                                className="w-full px-4 py-2.5 rounded-lg bg-white border border-slate-300 font-normal text-slate-900 appearance-none text-sm outline-none focus:border-slate-900 focus:ring-1 focus:ring-slate-100 transition-colors"
+                                            >
+                                                <option value="">Not Applicable / Select Rank</option>
+                                                <option value="1st Position">1st Position</option>
+                                                <option value="2nd Position">2nd Position</option>
+                                            </select>
+                                        </div>
+
+                                        <div className="space-y-2">
+                                            <label className="text-xs font-semibold text-slate-900 uppercase tracking-wide flex items-center gap-1">
+                                                West Bengal State Rank <span className="text-slate-400 font-normal">(Optional)</span>
+                                            </label>
+                                            <select
+                                                name="westBengalStateRank"
+                                                value={formData.westBengalStateRank}
+                                                onChange={handleTextChange}
+                                                className="w-full px-4 py-2.5 rounded-lg bg-white border border-slate-300 font-normal text-slate-900 appearance-none text-sm outline-none focus:border-slate-900 focus:ring-1 focus:ring-slate-100 transition-colors"
+                                            >
+                                                <option value="">Not Applicable / Select Rank</option>
+                                                <option value="1st Position">1st Position</option>
+                                                <option value="2nd Position">2nd Position</option>
+                                                <option value="3rd Position">3rd Position</option>
+                                                <option value="4th Position">4th Position</option>
+                                                <option value="5th Position">5th Position</option>
+                                                <option value="6th Position">6th Position</option>
+                                                <option value="7th Position">7th Position</option>
+                                                <option value="8th Position">8th Position</option>
+                                                <option value="9th Position">9th Position</option>
+                                                <option value="10th Position">10th Position</option>
+                                            </select>
                                         </div>
                                     </div>
                                 </div>
@@ -764,27 +988,266 @@ export default function ScholarshipApplyPage() {
                                     )}
                                 </div>
 
-                                {/* Submit Button */}
+                                {/* Submit Button -> Opens Final Preview */}
                                 <div className="flex flex-col gap-3 pt-4 border-t border-slate-200">
                                     <button
                                         type="submit"
-                                        disabled={isSubmitting}
-                                        className="w-full bg-slate-900 hover:bg-slate-800 text-white font-semibold py-3 rounded-lg transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2 text-sm"
+                                        className="w-full bg-slate-900 hover:bg-slate-800 text-white font-semibold py-3.5 rounded-lg transition-colors flex items-center justify-center gap-2 text-sm cursor-pointer shadow-sm"
                                     >
-                                        {isSubmitting ? (
-                                            <>
-                                                <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin"></div>
-                                                Submitting...
-                                            </>
-                                        ) : (
-                                            "Submit Application"
-                                        )}
+                                        <span>Submit &amp; View Final Preview</span>
+                                        <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9 5l7 7-7 7" />
+                                        </svg>
                                     </button>
                                     <p className="text-xs text-slate-600 font-normal text-center">
-                                        By submitting, you confirm that all information provided is accurate and complete.
+                                        You will be able to review all entered details and uploaded documents before final submission.
                                     </p>
                                 </div>
                             </form>
+                                </>
+                            ) : (
+                                /* ══════════════════════════════════════════════════════════════
+                                   FINAL PREVIEW SECTION (Before Final Submission)
+                                ══════════════════════════════════════════════════════════════ */
+                                <div className="space-y-8 animate-fade-in">
+                                    <div className="pb-6 border-b border-slate-200 flex flex-wrap items-start justify-between gap-4">
+                                        <div>
+                                            <span className="inline-block px-2.5 py-0.5 mb-2 rounded bg-amber-100 text-amber-800 border border-amber-200 text-[11px] font-bold uppercase tracking-wider">
+                                                Final Preview
+                                            </span>
+                                            <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 tracking-tight mb-1">
+                                                Review Your Application
+                                            </h2>
+                                            <p className="text-sm text-slate-600">
+                                                Please verify all details carefully. Click <strong>Edit Details</strong> to modify anything, or click <strong>Final Submit Application</strong> to complete.
+                                            </p>
+                                        </div>
+                                        <button
+                                            type="button"
+                                            disabled={isSubmitting}
+                                            onClick={() => {
+                                                setShowPreview(false);
+                                                scrollToFormCard();
+                                            }}
+                                            className="px-4 py-2 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 text-xs font-bold transition-colors cursor-pointer disabled:opacity-50"
+                                        >
+                                            ✎ Edit Application
+                                        </button>
+                                    </div>
+
+                                    {/* Preview Section 1: Personal Info */}
+                                    <div className="bg-slate-50 rounded-xl p-5 sm:p-6 border border-slate-200">
+                                        <h3 className="text-xs font-bold text-slate-900 uppercase tracking-widest mb-4 pb-2 border-b border-slate-200 flex items-center gap-2">
+                                            <span className="w-6 h-6 bg-slate-900 text-white rounded flex items-center justify-center text-[11px] font-bold">1</span>
+                                            Personal Information
+                                        </h3>
+                                        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 text-sm">
+                                            <div>
+                                                <span className="text-[11px] font-semibold text-slate-500 uppercase block">Full Name</span>
+                                                <span className="font-bold text-slate-900">{formData.fullName}</span>
+                                            </div>
+                                            <div>
+                                                <span className="text-[11px] font-semibold text-slate-500 uppercase block">Phone Number</span>
+                                                <span className="font-bold text-slate-900">{formData.phoneNumber}</span>
+                                            </div>
+                                            <div>
+                                                <span className="text-[11px] font-semibold text-slate-500 uppercase block">Email Address</span>
+                                                <span className="font-medium text-slate-800">{formData.email || "Not provided"}</span>
+                                            </div>
+                                            <div>
+                                                <span className="text-[11px] font-semibold text-slate-500 uppercase block">Date of Birth</span>
+                                                <span className="font-bold text-slate-900">{formData.dob}</span>
+                                            </div>
+                                            <div>
+                                                <span className="text-[11px] font-semibold text-slate-500 uppercase block">Gender</span>
+                                                <span className="font-bold text-slate-900">{formData.gender}</span>
+                                            </div>
+                                            <div>
+                                                <span className="text-[11px] font-semibold text-slate-500 uppercase block">Application Date</span>
+                                                <span className="font-bold text-slate-900">{formData.date}</span>
+                                            </div>
+                                            <div className="sm:col-span-2 lg:col-span-3">
+                                                <span className="text-[11px] font-semibold text-slate-500 uppercase block">Residential Address</span>
+                                                <span className="font-medium text-slate-900">{formData.address}</span>
+                                            </div>
+                                        </div>
+                                    </div>
+
+                                    {/* Preview Section 2: Family Info */}
+                                    <div className="bg-slate-50 rounded-xl p-5 sm:p-6 border border-slate-200">
+                                        <h3 className="text-xs font-bold text-slate-900 uppercase tracking-widest mb-4 pb-2 border-b border-slate-200 flex items-center gap-2">
+                                            <span className="w-6 h-6 bg-slate-900 text-white rounded flex items-center justify-center text-[11px] font-bold">2</span>
+                                            Family Information
+                                        </h3>
+                                        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 text-sm">
+                                            <div>
+                                                <span className="text-[11px] font-semibold text-slate-500 uppercase block">Father&apos;s Name</span>
+                                                <span className="font-bold text-slate-900">{formData.fatherName}</span>
+                                            </div>
+                                            <div>
+                                                <span className="text-[11px] font-semibold text-slate-500 uppercase block">Father&apos;s Occupation</span>
+                                                <span className="font-bold text-slate-900">{formData.fatherOccupation}</span>
+                                            </div>
+                                            <div>
+                                                <span className="text-[11px] font-semibold text-slate-500 uppercase block">Mother&apos;s Occupation</span>
+                                                <span className="font-bold text-slate-900">{formData.motherOccupation}</span>
+                                            </div>
+                                            <div>
+                                                <span className="text-[11px] font-semibold text-slate-500 uppercase block">Annual Family Income</span>
+                                                <span className="font-bold text-slate-900">₹ {formData.familyAnnualIncome}</span>
+                                            </div>
+                                        </div>
+                                    </div>
+
+                                    {/* Preview Section 3: Academic / Student Info */}
+                                    <div className="bg-slate-50 rounded-xl p-5 sm:p-6 border border-slate-200">
+                                        <h3 className="text-xs font-bold text-slate-900 uppercase tracking-widest mb-4 pb-2 border-b border-slate-200 flex items-center gap-2">
+                                            <span className="w-6 h-6 bg-slate-900 text-white rounded flex items-center justify-center text-[11px] font-bold">3</span>
+                                            Student Academic Information
+                                        </h3>
+                                        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 text-sm">
+                                            <div className="sm:col-span-2">
+                                                <span className="text-[11px] font-semibold text-slate-500 uppercase block">School / Institute Name</span>
+                                                <span className="font-bold text-slate-900">{formData.schoolName}</span>
+                                            </div>
+                                            <div>
+                                                <span className="text-[11px] font-semibold text-slate-500 uppercase block">Board</span>
+                                                <span className="font-bold text-slate-900">
+                                                    {formData.board === "Other" ? formData.otherBoard : formData.board}
+                                                </span>
+                                            </div>
+                                            <div>
+                                                <span className="text-[11px] font-semibold text-slate-500 uppercase block">Examination</span>
+                                                <span className="font-bold text-slate-900">{formData.examination}</span>
+                                            </div>
+                                            <div>
+                                                <span className="text-[11px] font-semibold text-slate-500 uppercase block">Obtained Marks</span>
+                                                <span className="font-bold text-emerald-700">{formData.obtainedMarks}</span>
+                                            </div>
+                                            <div>
+                                                <span className="text-[11px] font-semibold text-slate-500 uppercase block">School Level Rank</span>
+                                                <span className="font-bold text-slate-900">{formData.schoolLevelRank || "Not Applicable"}</span>
+                                            </div>
+                                            <div>
+                                                <span className="text-[11px] font-semibold text-slate-500 uppercase block">West Bengal State Rank</span>
+                                                <span className="font-bold text-slate-900">{formData.westBengalStateRank || "Not Applicable"}</span>
+                                            </div>
+                                        </div>
+                                    </div>
+
+                                    {/* Preview Section 4: Uploaded Documents */}
+                                    <div className="bg-slate-50 rounded-xl p-5 sm:p-6 border border-slate-200">
+                                        <h3 className="text-xs font-bold text-slate-900 uppercase tracking-widest mb-4 pb-2 border-b border-slate-200 flex items-center gap-2">
+                                            <span className="w-6 h-6 bg-slate-900 text-white rounded flex items-center justify-center text-[11px] font-bold">4</span>
+                                            Uploaded Documents
+                                        </h3>
+                                        <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+                                            {/* Income Certificate Preview */}
+                                            <div className="bg-white rounded-lg p-4 border border-slate-200 flex flex-col gap-3">
+                                                <div className="flex items-center justify-between gap-2">
+                                                    <span className="text-xs font-bold text-slate-800 uppercase">Income Certificate</span>
+                                                    <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-emerald-50 text-emerald-700 border border-emerald-200">
+                                                        ✓ Attached
+                                                    </span>
+                                                </div>
+                                                {files.incomeCertificate?.base64.startsWith("data:image/") ? (
+                                                    <div className="relative w-full h-44 rounded border border-slate-200 overflow-hidden bg-slate-100">
+                                                        <img
+                                                            src={files.incomeCertificate.base64}
+                                                            alt="Income Certificate Preview"
+                                                            className="w-full h-full object-contain"
+                                                        />
+                                                    </div>
+                                                ) : (
+                                                    <div className="flex items-center gap-3 p-3 rounded bg-slate-50 border border-slate-200 text-xs text-slate-700 font-medium">
+                                                        <span className="px-2 py-1 rounded bg-red-100 text-red-700 font-bold text-[10px]">PDF</span>
+                                                        <span className="truncate">{files.incomeCertificate?.name}</span>
+                                                    </div>
+                                                )}
+                                                <p className="text-xs text-slate-500 truncate">{files.incomeCertificate?.name}</p>
+                                            </div>
+
+                                            {/* Result Copy Preview */}
+                                            <div className="bg-white rounded-lg p-4 border border-slate-200 flex flex-col gap-3">
+                                                <div className="flex items-center justify-between gap-2">
+                                                    <span className="text-xs font-bold text-slate-800 uppercase">Result Copy</span>
+                                                    <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-emerald-50 text-emerald-700 border border-emerald-200">
+                                                        ✓ Attached
+                                                    </span>
+                                                </div>
+                                                {files.resultCopy?.base64.startsWith("data:image/") ? (
+                                                    <div className="relative w-full h-44 rounded border border-slate-200 overflow-hidden bg-slate-100">
+                                                        <img
+                                                            src={files.resultCopy.base64}
+                                                            alt="Result Copy Preview"
+                                                            className="w-full h-full object-contain"
+                                                        />
+                                                    </div>
+                                                ) : (
+                                                    <div className="flex items-center gap-3 p-3 rounded bg-slate-50 border border-slate-200 text-xs text-slate-700 font-medium">
+                                                        <span className="px-2 py-1 rounded bg-red-100 text-red-700 font-bold text-[10px]">PDF</span>
+                                                        <span className="truncate">{files.resultCopy?.name}</span>
+                                                    </div>
+                                                )}
+                                                <p className="text-xs text-slate-500 truncate">{files.resultCopy?.name}</p>
+                                            </div>
+                                        </div>
+                                    </div>
+
+                                    {/* Preview Section 5: Additional Information */}
+                                    <div className="bg-slate-50 rounded-xl p-5 sm:p-6 border border-slate-200">
+                                        <h3 className="text-xs font-bold text-slate-900 uppercase tracking-widest mb-3 pb-2 border-b border-slate-200 flex items-center gap-2">
+                                            <span className="w-6 h-6 bg-slate-900 text-white rounded flex items-center justify-center text-[11px] font-bold">5</span>
+                                            Additional Information
+                                        </h3>
+                                        <p className="text-sm text-slate-800 whitespace-pre-line">
+                                            {formData.whyApply?.trim() ? formData.whyApply : "No additional remarks provided."}
+                                        </p>
+                                    </div>
+
+                                    {/* Declaration Summary */}
+                                    <div className="p-4 rounded-xl bg-emerald-50/70 border border-emerald-200 flex items-start gap-3 text-sm text-emerald-950 font-medium">
+                                        <span className="text-emerald-700 font-bold mt-0.5">✓</span>
+                                        <span>Declaration confirmed: All information and uploaded documents provided above are accurate and valid.</span>
+                                    </div>
+
+                                    {/* Final Actions: Edit Details OR Final Submit */}
+                                    <div className="pt-6 border-t border-slate-200 flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-4">
+                                        <button
+                                            type="button"
+                                            disabled={isSubmitting}
+                                            onClick={() => {
+                                                setShowPreview(false);
+                                                scrollToFormCard();
+                                            }}
+                                            className="px-6 py-3.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-slate-800 font-bold text-sm transition-colors cursor-pointer disabled:opacity-50"
+                                        >
+                                            ← Edit Application
+                                        </button>
+
+                                        <button
+                                            type="button"
+                                            disabled={isSubmitting}
+                                            onClick={handleFinalSubmit}
+                                            className="flex-1 sm:flex-initial sm:min-w-[260px] bg-emerald-700 hover:bg-emerald-800 text-white font-bold py-3.5 px-8 rounded-lg transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2 text-sm shadow-md cursor-pointer"
+                                        >
+                                            {isSubmitting ? (
+                                                <>
+                                                    <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin"></div>
+                                                    Submitting Application...
+                                                </>
+                                            ) : (
+                                                <>
+                                                    <span>Final Submit Application</span>
+                                                    <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2.5" d="M5 13l4 4L19 7" />
+                                                    </svg>
+                                                </>
+                                            )}
+                                        </button>
+                                    </div>
+                                </div>
+                            )}
                         </div>
                     </div>
                 )}
@@ -792,23 +1255,213 @@ export default function ScholarshipApplyPage() {
 
             {/* Success Modal */}
             {submitSuccess && (
-                <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/40 p-4 backdrop-blur-sm">
-                    <div className="bg-white rounded-lg p-10 max-w-sm w-full shadow-lg border border-slate-200 text-center">
-                        <div className="w-16 h-16 bg-green-100 rounded-full flex items-center justify-center mx-auto mb-6 text-green-700">
+                <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm">
+                    <div className="bg-white rounded-2xl p-8 sm:p-10 max-w-md w-full shadow-2xl border border-slate-200 text-center">
+                        <div className="w-16 h-16 bg-emerald-100 rounded-full flex items-center justify-center mx-auto mb-5 text-emerald-700">
                             <svg className="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M5 13l4 4L19 7" />
+                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2.5" d="M5 13l4 4L19 7" />
                             </svg>
                         </div>
-                        <h2 className="text-xl font-bold text-slate-900 mb-2 tracking-tight">Application Submitted</h2>
-                        <p className="text-slate-600 font-normal text-sm leading-relaxed mb-8">
-                            Your scholarship application has been received. Our team will review your documents and contact you shortly.
+                        <h2 className="text-xl sm:text-2xl font-bold text-slate-900 mb-2 tracking-tight">Application Submitted</h2>
+                        <p className="text-slate-600 font-normal text-sm leading-relaxed mb-6">
+                            Your scholarship application has been successfully received. Our team will review your documents and contact you shortly.
                         </p>
-                        <button
-                            onClick={() => setSubmitSuccess(false)}
-                            className="w-full bg-slate-900 hover:bg-slate-800 text-white font-semibold py-2.5 rounded-lg transition-colors text-sm"
-                        >
-                            Close
-                        </button>
+
+                        {submittedApplicationId && (
+                            <div className="bg-slate-50 border border-slate-200 rounded-xl p-4 mb-6">
+                                <span className="text-[11px] font-bold text-slate-500 uppercase tracking-widest block mb-1">
+                                    Your Unique 10-Digit Application ID
+                                </span>
+                                <div className="flex items-center justify-center gap-3 mt-1">
+                                    <span className="font-mono text-2xl font-black tracking-widest text-blue-950 select-all">
+                                        {submittedApplicationId}
+                                    </span>
+                                    <button
+                                        type="button"
+                                        onClick={() => {
+                                            navigator.clipboard?.writeText(submittedApplicationId);
+                                            setCopiedAppId(true);
+                                            setTimeout(() => setCopiedAppId(false), 2000);
+                                        }}
+                                        className="px-2.5 py-1 rounded-md text-xs font-bold bg-white border border-slate-300 text-slate-700 hover:bg-slate-100 transition-colors cursor-pointer"
+                                    >
+                                        {copiedAppId ? "✓ Copied" : "Copy"}
+                                    </button>
+                                </div>
+                                <span className="text-[11px] text-slate-500 block mt-2">
+                                    Please save this Application ID for future reference.
+                                </span>
+                            </div>
+                        )}
+
+                        <div className="space-y-3">
+                            {submittedApplicationData && (
+                                <button
+                                    type="button"
+                                    disabled={downloadingPdf}
+                                    onClick={async () => {
+                                        try {
+                                            setDownloadingPdf(true);
+                                            await downloadScholarshipApplicationPdf(submittedApplicationData);
+                                        } catch (err) {
+                                            console.error("PDF generation failed:", err);
+                                            alert("Failed to generate PDF. Please try again.");
+                                        } finally {
+                                            setDownloadingPdf(false);
+                                        }
+                                    }}
+                                    className="w-full bg-emerald-700 hover:bg-emerald-800 disabled:opacity-60 text-white font-bold py-3 rounded-lg transition-colors text-sm flex items-center justify-center gap-2 cursor-pointer shadow-sm"
+                                >
+                                    {downloadingPdf ? (
+                                        <>
+                                            <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin"></div>
+                                            <span>Generating PDF...</span>
+                                        </>
+                                    ) : (
+                                        <>
+                                            <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2.2" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+                                            </svg>
+                                            <span>Download Application PDF</span>
+                                        </>
+                                    )}
+                                </button>
+                            )}
+
+                            <button
+                                onClick={() => {
+                                    setSubmitSuccess(false);
+                                    setSubmittedApplicationId("");
+                                    setSubmittedApplicationData(null);
+                                }}
+                                className="w-full bg-slate-900 hover:bg-slate-800 text-white font-semibold py-3 rounded-lg transition-colors text-sm cursor-pointer"
+                            >
+                                Close
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            )}
+
+            {/* Status & Eligibility Result Popup Modal */}
+            {statusResult && (
+                <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/55 p-4 backdrop-blur-sm">
+                    <div className="bg-white rounded-2xl p-8 sm:p-10 max-w-md w-full shadow-2xl border border-slate-200 text-center">
+                        {statusResult.status === "Approved" ? (
+                            <>
+                                <div className="w-16 h-16 bg-emerald-100 rounded-full flex items-center justify-center mx-auto mb-5 text-emerald-700 ring-4 ring-emerald-50">
+                                    <svg className="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2.5" d="M5 13l4 4L19 7" />
+                                    </svg>
+                                </div>
+                                <span className="inline-block px-3 py-1 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-700 text-[11px] font-extrabold uppercase tracking-wider mb-3">
+                                    Approved &amp; Eligible
+                                </span>
+                                <h2 className="text-xl font-bold text-slate-900 mb-2 leading-snug">
+                                    Congratulations! Your application has been approved for the BSPNWS Educational Scholarship.
+                                </h2>
+                            </>
+                        ) : statusResult.status === "Rejected" ? (
+                            <>
+                                <div className="w-16 h-16 bg-rose-100 rounded-full flex items-center justify-center mx-auto mb-5 text-rose-600 ring-4 ring-rose-50">
+                                    <svg className="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2.5" d="M6 18L18 6M6 6l12 12" />
+                                    </svg>
+                                </div>
+                                <span className="inline-block px-3 py-1 rounded-full bg-rose-50 border border-rose-200 text-rose-700 text-[11px] font-extrabold uppercase tracking-wider mb-3">
+                                    Not Approved
+                                </span>
+                                <h2 className="text-xl sm:text-2xl font-bold text-slate-900 mb-2">
+                                    Application Not Approved
+                                </h2>
+                                <p className="text-slate-600 text-sm leading-relaxed mb-4">
+                                    We regret to inform you that your application has not been approved for the BSPNWS Educational Scholarship.
+                                </p>
+                            </>
+                        ) : (
+                            <>
+                                <div className="w-16 h-16 bg-amber-100 rounded-full flex items-center justify-center mx-auto mb-5 text-amber-700 ring-4 ring-amber-50">
+                                    <svg className="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+                                    </svg>
+                                </div>
+                                <span className="inline-block px-3 py-1 rounded-full bg-amber-50 border border-amber-200 text-amber-700 text-[11px] font-extrabold uppercase tracking-wider mb-3">
+                                    {statusResult.status || "Pending"}
+                                </span>
+                                <h2 className="text-xl font-bold text-slate-900 mb-2">
+                                    Application {statusResult.status || "Pending"}
+                                </h2>
+                                <p className="text-slate-600 text-sm leading-relaxed mb-4">
+                                    Your scholarship application is currently {String(statusResult.status || "Pending").toLowerCase()}. Please check back after verification is completed by the committee.
+                                </p>
+                            </>
+                        )}
+
+                        {/* Applicant Summary Box */}
+                        <div className="bg-slate-50 border border-slate-200 rounded-xl p-4 my-5 text-left space-y-1.5 text-xs">
+                            <div className="flex items-center justify-between gap-2">
+                                <span className="text-slate-500 font-semibold">Application ID:</span>
+                                <span className="font-mono font-black text-blue-950">{statusResult.applicationId}</span>
+                            </div>
+                            <div className="flex items-center justify-between gap-2">
+                                <span className="text-slate-500 font-semibold">Applicant Name:</span>
+                                <span className="font-bold text-slate-900">{statusResult.fullName}</span>
+                            </div>
+                            <div className="flex items-center justify-between gap-2">
+                                <span className="text-slate-500 font-semibold">School / Institute:</span>
+                                <span className="font-semibold text-slate-800 truncate max-w-[200px]">{statusResult.schoolName}</span>
+                            </div>
+                            <div className="flex items-center justify-between gap-2">
+                                <span className="text-slate-500 font-semibold">Examination:</span>
+                                <span className="font-semibold text-slate-800">{statusResult.examination} ({statusResult.obtainedMarks} marks)</span>
+                            </div>
+                        </div>
+
+                        <div className="space-y-3">
+                            {statusResult.status === "Approved" && (
+                                <button
+                                    type="button"
+                                    disabled={downloadingApprovedPdf}
+                                    onClick={async () => {
+                                        try {
+                                            setDownloadingApprovedPdf(true);
+                                            await downloadScholarshipApplicationPdf({
+                                                ...statusResult,
+                                                status: "Approved",
+                                            });
+                                        } catch (err) {
+                                            console.error("Failed to download approved PDF:", err);
+                                            alert("Failed to generate Approved Application PDF. Please try again.");
+                                        } finally {
+                                            setDownloadingApprovedPdf(false);
+                                        }
+                                    }}
+                                    className="w-full bg-emerald-700 hover:bg-emerald-800 disabled:opacity-60 text-white font-bold py-3 rounded-lg transition-colors text-sm flex items-center justify-center gap-2 cursor-pointer shadow-sm"
+                                >
+                                    {downloadingApprovedPdf ? (
+                                        <>
+                                            <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin"></div>
+                                            <span>Generating Approved PDF...</span>
+                                        </>
+                                    ) : (
+                                        <>
+                                            <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2.2" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+                                            </svg>
+                                            <span>Download Approved Application</span>
+                                        </>
+                                    )}
+                                </button>
+                            )}
+
+                            <button
+                                type="button"
+                                onClick={() => setStatusResult(null)}
+                                className="w-full bg-slate-900 hover:bg-slate-800 text-white font-semibold py-3 rounded-lg transition-colors text-sm cursor-pointer"
+                            >
+                                Close
+                            </button>
+                        </div>
                     </div>
                 </div>
             )}

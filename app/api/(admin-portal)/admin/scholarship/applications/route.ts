@@ -1,11 +1,22 @@
 import { NextResponse } from 'next/server';
 import connectDB from '@/lib/mongodb';
 import ScholarshipApplication from '@/models/ScholarshipApplication';
+import { generateUniqueScholarshipApplicationId } from '@/lib/scholarshipUtils';
 
 export async function GET() {
     try {
         await connectDB();
         const applications = await ScholarshipApplication.find({}).sort({ createdAt: -1 });
+
+        // Ensure legacy applications without a 10-digit applicationId are backfilled cleanly once
+        for (const app of applications) {
+            if (!app.applicationId) {
+                const newId = await generateUniqueScholarshipApplicationId();
+                app.applicationId = newId;
+                await ScholarshipApplication.findByIdAndUpdate(app._id, { applicationId: newId });
+            }
+        }
+
         return NextResponse.json(applications, { status: 200 });
     } catch (error: any) {
         console.error("Error fetching scholarship applications:", error);

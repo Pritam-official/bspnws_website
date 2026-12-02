@@ -11,7 +11,15 @@ export async function GET() {
             setting = {
                 isOpen: false,
                 endDate: null,
-                announcementMessage: ""
+                announcementMessage: "",
+                schools: [],
+                statusCheckEnabled: true
+            };
+        } else {
+            const plain = typeof setting.toObject === "function" ? setting.toObject() : setting;
+            setting = {
+                ...plain,
+                statusCheckEnabled: plain.statusCheckEnabled !== undefined ? plain.statusCheckEnabled : true,
             };
         }
         return NextResponse.json(setting, { status: 200 });
