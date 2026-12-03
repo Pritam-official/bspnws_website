@@ -269,11 +269,17 @@ export async function downloadScholarshipApplicationPdf(data: ScholarshipPdfData
 
     doc.setDrawColor(148, 163, 184);
     doc.setLineWidth(0.3);
+    if (isApproved) {
+        doc.line(margin + 4, signY, margin + 62, signY);
+    }
     doc.line(pageWidth - margin - 62, signY, pageWidth - margin - 4, signY);
 
     doc.setFont("helvetica", "bold");
     doc.setFontSize(7.5);
     doc.setTextColor(51, 65, 85);
+    if (isApproved) {
+        doc.text("Student Signature", margin + 33, signY + 4.5, { align: "center" });
+    }
     doc.text("BSPNWS Authorized Signatory", sealCenterX, signY + 4.5, { align: "center" });
 
     // Bottom Note
