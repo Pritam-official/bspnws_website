@@ -3,6 +3,7 @@
 import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
+import ThemeToggle from '@/components/shared/ThemeToggle';
 
 const navItems = [
     {
@@ -181,6 +182,9 @@ export default function VolunteerSidebar({ isMobileMenuOpen = false, setIsMobile
                         </div>
                     </div>
 
+                    {/* Theme toggle button */}
+                    <ThemeToggle variant="full" />
+
                     {/* Desktop/Mobile View toggle button */}
                     <button 
                         onClick={toggleDesktopView}
@@ -246,6 +250,9 @@ export default function VolunteerSidebar({ isMobileMenuOpen = false, setIsMobile
                             <span className="text-xs font-bold text-gray-700">Verified Volunteer</span>
                         </div>
                     </div>
+
+                    {/* Theme toggle button */}
+                    <ThemeToggle variant="full" />
 
                     {/* Desktop/Mobile View toggle button */}
                     <button 

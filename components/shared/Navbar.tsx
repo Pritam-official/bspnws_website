@@ -4,6 +4,7 @@ import React, { useState, useEffect, useRef } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { usePathname } from "next/navigation";
+import ThemeToggle from "@/components/shared/ThemeToggle";
 
 const navLinks = [
   { label: "Home", href: "/" },
@@ -146,9 +147,9 @@ export default function Navbar() {
               <Image src="/logo.jpg" alt="Logo" fill className="object-contain rounded-full border border-gray-100" />
             </div>
             <div className="flex flex-col">
-              <span className="text-sm sm:text-base min-[1500px]:text-sm min-[1680px]:text-base font-black tracking-tight text-gray-900 leading-none whitespace-nowrap">
-                <span className={forceMobile ? "hidden" : "hidden min-[1500px]:inline"}>Burdwan Sadar Pyara Nutrition</span>
-                <span className={forceMobile ? "inline" : "min-[1500px]:hidden"}>BSPNWS</span>
+              <span className="text-sm sm:text-base min-[1530px]:text-sm min-[1680px]:text-base font-black tracking-tight text-gray-900 leading-none whitespace-nowrap">
+                <span className={forceMobile ? "hidden" : "hidden min-[1530px]:inline"}>Burdwan Sadar Pyara Nutrition</span>
+                <span className={forceMobile ? "inline" : "min-[1530px]:hidden"}>BSPNWS</span>
               </span>
               <span className="text-[8px] sm:text-[9px] font-bold text-primary uppercase tracking-wider sm:tracking-widest leading-none mt-0.5 whitespace-nowrap">
                 Welfare Society
@@ -211,7 +212,10 @@ export default function Navbar() {
           </div>
 
           {/* Right Side Actions */}
-          <div className="flex-shrink-0 flex items-center gap-1.5 sm:gap-2 min-[1640px]:gap-3">
+          <div className="flex-shrink-0 flex items-center gap-1 sm:gap-1.5 min-[1640px]:gap-2.5">
+            {/* Dark / Light Theme Toggle */}
+            <ThemeToggle variant="icon" />
+
             {/* Contact Us */}
             <Link
               href="/contact"
@@ -365,6 +369,9 @@ export default function Navbar() {
             Access Portals
           </Link>
           
+          {/* Theme toggle button */}
+          <ThemeToggle variant="full" />
+
           {/* Desktop/Mobile View toggle button */}
           <button
             onClick={toggleDesktopView}
