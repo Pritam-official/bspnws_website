@@ -1,0 +1,515 @@
+"use client";
+
+import React, { useCallback, useEffect, useRef, useState } from "react";
+import Image from "next/image";
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+import {
+  ExternalLink,
+  FileText,
+  Send,
+  ShieldAlert,
+  ShieldCheck,
+  Sparkles,
+  Trash2,
+  Volume2,
+  VolumeX,
+  X,
+  ArrowUpRight,
+} from "lucide-react";
+import AnimatedBotMascot from "@/components/shared/AnimatedBotMascot";
+import ChatbotDonateCard from "@/components/shared/ChatbotDonateCard";
+import ChatbotLoginTroubleshooterCard from "@/components/shared/ChatbotLoginTroubleshooterCard";
+import {
+  getBotSoundMuted,
+  playBotSound,
+  setBotSoundMuted,
+  unlockBotAudio,
+} from "@/lib/botSounds";
+
+interface SuggestedLink {
+  label: string;
+  href: string;
+}
+
+interface AuditReportItem {
+  id: string;
+  title: string;
+  type: string;
+  file: string;
+  date: string;
+}
+
+interface ChatMessage {
+  id: string;
+  role: "user" | "assistant";
+  content: string;
+  blocked?: boolean;
+  reason?: string;
+  richCard?: "donate" | "loginTroubleshooter" | "auditReports";
+  auditReports?: AuditReportItem[];
+  suggestedLinks?: SuggestedLink[];
+}
+
+const QUICK_PROMPTS = [
+  "What is BSPNWS?",
+  "Tell me about your 8 projects",
+  "How can I become a volunteer?",
+  "How do I apply for a scholarship?",
+  "How can I donate?",
+  "I have a login issue",
+];
+
+const INITIAL_MESSAGE: ChatMessage = {
+  id: "welcome",
+  role: "assistant",
+  content:
+    "Hello! I am the BSPNWS Public Assistant. Ask me about our nutrition mission, projects, volunteering, scholarships, programmes, or donations. Our Privacy Filter keeps your personal and sensitive data protected.",
+};
+
+export default function WebsiteChatbot() {
+  const pathname = usePathname();
+  const [isOpen, setIsOpen] = useState(false);
+  const [input, setInput] = useState("");
+  const [messages, setMessages] = useState<ChatMessage[]>([INITIAL_MESSAGE]);
+  const [isLoading, setIsLoading] = useState(false);
+  const [isMuted, setIsMuted] = useState(false);
+  const [errorText, setErrorText] = useState<string | null>(null);
+  const messagesEndRef = useRef<HTMLDivElement>(null);
+  const inputRef = useRef<HTMLInputElement>(null);
+
+  const isHome = pathname === "/";
+  const isVolunteerDashboard =
+    Boolean(pathname?.startsWith("/volunteers")) &&
+    !pathname?.startsWith("/volunteers/become") &&
+    !pathname?.startsWith("/volunteers/our");
+
+  useEffect(() => {
+    setIsMuted(getBotSoundMuted());
+  }, []);
+
+  const handleToggleMute = () => {
+    const next = !isMuted;
+    setIsMuted(next);
+    setBotSoundMuted(next);
+    if (!next) {
+      unlockBotAudio();
+      playBotSound("wave", true);
+    }
+  };
+
+  const handleToggleChat = useCallback(() => {
+    unlockBotAudio();
+    setIsOpen((prev) => {
+      const next = !prev;
+      playBotSound(next ? "chatOpen" : "chatClose", true);
+      return next;
+    });
+  }, []);
+
+  useEffect(() => {
+    messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
+  }, [messages, isLoading, isOpen]);
+
+  useEffect(() => {
+    if (isOpen) {
+      const timer = setTimeout(() => inputRef.current?.focus(), 120);
+      return () => clearTimeout(timer);
+    }
+  }, [isOpen]);
+
+  const sendMessage = async (textOverride?: string) => {
+    const trimmed = (textOverride ?? input).trim();
+    if (!trimmed || isLoading) return;
+
+    setErrorText(null);
+    unlockBotAudio();
+    playBotSound("msgSend", true);
+    const userMsg: ChatMessage = {
+      id: `user-${Date.now()}`,
+      role: "user",
+      content: trimmed,
+    };
+
+    const nextMessages = [...messages, userMsg];
+    setMessages(nextMessages);
+    if (!textOverride) setInput("");
+    setIsLoading(true);
+
+    try {
+      const [res] = await Promise.all([
+        fetch("/api/chatbot", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ message: trimmed }),
+        }),
+        new Promise((resolve) => setTimeout(resolve, 280)),
+      ]);
+
+      const data = await res.json();
+
+      if (!res.ok) {
+        setErrorText(data?.error || "Unable to send message. Please try again.");
+        return;
+      }
+
+      const botMsg: ChatMessage = {
+        id: `bot-${Date.now()}`,
+        role: "assistant",
+        content:
+          typeof data?.reply === "string" && data.reply.trim()
+            ? data.reply
+            : "Sorry, I could not generate a response right now.",
+        blocked: Boolean(data?.blocked),
+        reason: typeof data?.reason === "string" ? data.reason : undefined,
+        richCard:
+          data?.richCard === "donate" ||
+          data?.richCard === "loginTroubleshooter" ||
+          data?.richCard === "auditReports"
+            ? data.richCard
+            : undefined,
+        auditReports: Array.isArray(data?.auditReports)
+          ? data.auditReports
+          : undefined,
+        suggestedLinks: Array.isArray(data?.suggestedLinks)
+          ? data.suggestedLinks
+          : undefined,
+      };
+
+      setMessages((prev) => [...prev, botMsg]);
+      playBotSound(botMsg.blocked ? "privacyBlock" : "msgReceive");
+    } catch {
+      setErrorText("Network error. Please check your connection and try again.");
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    void sendMessage();
+  };
+
+  const handleReset = () => {
+    setMessages([INITIAL_MESSAGE]);
+    setErrorText(null);
+  };
+
+  return (
+    <div className="bspnws-chatbot-root font-sans">
+      {/* Chat Window */}
+      {isOpen && (
+        <div
+          className={`fixed ${
+            isVolunteerDashboard
+              ? "bottom-60 lg:bottom-44 max-h-[calc(100vh-16rem)] lg:max-h-[calc(100vh-11.5rem)]"
+              : "bottom-40 sm:bottom-44 max-h-[calc(100vh-11.5rem)]"
+          } right-4 sm:right-6 z-40 w-[calc(100vw-2rem)] sm:w-[390px] h-[480px] bg-white dark:bg-[#0f172a] border border-gray-200 dark:border-slate-700/80 rounded-2xl shadow-2xl flex flex-col overflow-hidden animate-fade-in`}
+          role="dialog"
+          aria-label="BSPNWS AI Chatbot"
+        >
+          {/* Header */}
+          <div className="bg-gradient-to-r from-[#0f172a] via-[#132a24] to-[#064e3b] text-white px-4 py-3 flex items-center justify-between gap-2">
+            <div className="flex items-center gap-2.5 min-w-0">
+              <div className="w-10 h-10 rounded-full bg-white/95 border border-emerald-300/60 flex items-center justify-center flex-shrink-0 overflow-hidden p-0.5 shadow-sm">
+                <div
+                  className={`relative w-full h-full ${
+                    isLoading ? "animate-bot-dance" : ""
+                  }`}
+                >
+                  <Image
+                    src="/ngo-logo-badge.png"
+                    alt="BSPNWS Society Logo"
+                    fill
+                    sizes="40px"
+                    className="object-contain"
+                  />
+                </div>
+              </div>
+              <div className="min-w-0">
+                <div className="flex items-center gap-1.5">
+                  <h2 className="text-sm font-bold tracking-tight truncate">
+                    BSPNWS Assistant
+                  </h2>
+                  <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 text-[10px] font-semibold">
+                    <ShieldCheck className="w-3 h-3" />
+                    Private
+                  </span>
+                </div>
+                <p className="text-[11px] text-emerald-100/85 truncate flex items-center gap-1.5">
+                  <span
+                    className={`w-1.5 h-1.5 rounded-full ${
+                      isLoading
+                        ? "bg-emerald-300 animate-ping"
+                        : "bg-emerald-400"
+                    }`}
+                  />
+                  <span>{isLoading ? "typing..." : "Online"}</span>
+                </p>
+              </div>
+            </div>
+
+            <div className="flex items-center gap-1 flex-shrink-0">
+              <button
+                type="button"
+                onClick={handleToggleMute}
+                title={isMuted ? "Unmute robot sound" : "Mute robot sound"}
+                aria-label={isMuted ? "Unmute robot sound" : "Mute robot sound"}
+                className="p-1.5 rounded-lg text-white/70 hover:text-white hover:bg-white/10 transition-colors cursor-pointer"
+              >
+                {isMuted ? (
+                  <VolumeX className="w-4 h-4" />
+                ) : (
+                  <Volume2 className="w-4 h-4" />
+                )}
+              </button>
+              <button
+                type="button"
+                onClick={handleReset}
+                title="Clear conversation"
+                aria-label="Clear conversation"
+                className="p-1.5 rounded-lg text-white/70 hover:text-white hover:bg-white/10 transition-colors cursor-pointer"
+              >
+                <Trash2 className="w-4 h-4" />
+              </button>
+              <button
+                type="button"
+                onClick={handleToggleChat}
+                title="Close chat"
+                aria-label="Close chat"
+                className="p-1.5 rounded-lg text-white/70 hover:text-white hover:bg-white/10 transition-colors cursor-pointer"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+          </div>
+
+          {/* Privacy Notice Banner */}
+          <div className="px-3.5 py-2 bg-emerald-50/80 dark:bg-emerald-950/30 border-b border-emerald-100 dark:border-emerald-900/40 flex items-center gap-2 text-[11px] text-emerald-800 dark:text-emerald-300">
+            <ShieldCheck className="w-3.5 h-3.5 flex-shrink-0 text-emerald-600 dark:text-emerald-400" />
+            <span>
+              Do not enter phone, email, Aadhaar, bank, or patient details.
+            </span>
+          </div>
+
+          {/* Messages List */}
+          <div className="flex-1 overflow-y-auto px-3.5 py-3 space-y-3 bg-gray-50/70 dark:bg-[#0b1120]">
+            {messages.map((msg) => {
+              const isUser = msg.role === "user";
+              return (
+                <div
+                  key={msg.id}
+                  className={`flex items-end gap-2 ${
+                    isUser ? "justify-end" : "justify-start"
+                  }`}
+                >
+                  {!isUser && (
+                    <div className="w-7 h-7 rounded-full bg-white border border-emerald-200 dark:border-slate-700 flex-shrink-0 relative overflow-hidden p-0.5 shadow-xs">
+                      <Image
+                        src="/ngo-logo-badge.png"
+                        alt="BSPNWS"
+                        fill
+                        sizes="28px"
+                        className="object-contain"
+                      />
+                    </div>
+                  )}
+
+                  <div
+                    className={`max-w-[82%] rounded-2xl px-3.5 py-2.5 text-[13px] leading-relaxed whitespace-pre-wrap shadow-sm ${
+                      isUser
+                        ? "bg-primary text-white rounded-br-sm"
+                        : msg.blocked
+                        ? "bg-amber-50 dark:bg-amber-950/40 text-amber-950 dark:text-amber-100 border border-amber-200 dark:border-amber-800/60 rounded-bl-sm"
+                        : "bg-white dark:bg-slate-800 text-gray-800 dark:text-slate-100 border border-gray-100 dark:border-slate-700 rounded-bl-sm"
+                    }`}
+                  >
+                    {!isUser && msg.blocked && (
+                      <div className="flex items-center gap-1.5 text-[11px] font-bold text-amber-700 dark:text-amber-300 mb-1.5">
+                        <ShieldAlert className="w-3.5 h-3.5 flex-shrink-0" />
+                        <span>Privacy Filter • Secure Workflow</span>
+                      </div>
+                    )}
+
+                    <p>{msg.content}</p>
+
+                    {!isUser && msg.richCard === "donate" && (
+                      <ChatbotDonateCard />
+                    )}
+
+                    {!isUser && msg.richCard === "loginTroubleshooter" && (
+                      <ChatbotLoginTroubleshooterCard
+                        onNavigate={() => setIsOpen(false)}
+                      />
+                    )}
+
+                    {!isUser &&
+                      msg.richCard === "auditReports" &&
+                      msg.auditReports &&
+                      msg.auditReports.length > 0 && (
+                        <div className="mt-2.5 space-y-2">
+                          {msg.auditReports.map((report) => (
+                            <div
+                              key={report.id}
+                              className="rounded-xl border border-emerald-200 dark:border-slate-700 bg-gray-50/90 dark:bg-slate-900/90 p-2.5 flex items-center justify-between gap-2.5 shadow-xs"
+                            >
+                              <div className="flex items-start gap-2 min-w-0">
+                                <div className="w-8 h-8 rounded-lg bg-emerald-100 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 flex items-center justify-center flex-shrink-0">
+                                  <FileText className="w-4 h-4" />
+                                </div>
+                                <div className="min-w-0">
+                                  <p className="text-[12px] font-bold text-gray-900 dark:text-slate-100 leading-snug truncate">
+                                    {report.title}
+                                  </p>
+                                  {report.date && (
+                                    <p className="text-[10px] font-semibold text-gray-500 dark:text-slate-400 mt-0.5">
+                                      Published on {report.date}
+                                    </p>
+                                  )}
+                                </div>
+                              </div>
+
+                              {report.file && (
+                                <a
+                                  href={report.file}
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                  className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-[10.5px] font-bold transition-colors flex-shrink-0"
+                                >
+                                  <span>View</span>
+                                  <ExternalLink className="w-3 h-3" />
+                                </a>
+                              )}
+                            </div>
+                          ))}
+                        </div>
+                      )}
+
+                    {!isUser &&
+                      msg.suggestedLinks &&
+                      msg.suggestedLinks.length > 0 && (
+                        <div className="mt-2.5 flex flex-wrap gap-1.5">
+                          {msg.suggestedLinks.map((link) => (
+                            <Link
+                              key={`${msg.id}-${link.href}`}
+                              href={link.href}
+                              onClick={() => setIsOpen(false)}
+                              className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-white dark:bg-slate-900 border transition-colors ${
+                                msg.blocked
+                                  ? "border-amber-300 dark:border-amber-700 text-amber-900 dark:text-amber-200 hover:bg-amber-100 dark:hover:bg-amber-900/50"
+                                  : "border-emerald-300 dark:border-emerald-700 text-emerald-900 dark:text-emerald-200 hover:bg-emerald-50 dark:hover:bg-emerald-900/40"
+                              }`}
+                            >
+                              {link.label}
+                              <ArrowUpRight className="w-3 h-3" />
+                            </Link>
+                          ))}
+                        </div>
+                      )}
+                  </div>
+                </div>
+              );
+            })}
+
+            {/* Quick public / suggested questions after assistant replies */}
+            {!isLoading &&
+              messages[messages.length - 1]?.role === "assistant" && (
+                <div className="pt-1 pl-9">
+                  <div className="flex items-center gap-1 text-[11px] font-semibold text-gray-500 dark:text-slate-400 mb-2">
+                    <Sparkles className="w-3 h-3 text-primary" />
+                    <span>
+                      {messages.length === 1
+                        ? "Quick public questions"
+                        : "Suggested questions"}
+                    </span>
+                  </div>
+                  <div className="flex flex-wrap gap-1.5">
+                    {QUICK_PROMPTS.filter((prompt) => {
+                      const lastUserPrompt = [...messages]
+                        .reverse()
+                        .find((m) => m.role === "user")
+                        ?.content.trim()
+                        .toLowerCase();
+                      return prompt.toLowerCase() !== lastUserPrompt;
+                    }).map((prompt) => (
+                      <button
+                        key={prompt}
+                        type="button"
+                        onClick={() => void sendMessage(prompt)}
+                        className="text-left text-[11px] font-medium px-2.5 py-1.5 rounded-xl bg-white dark:bg-slate-800 border border-gray-200 dark:border-slate-700 text-gray-700 dark:text-slate-200 hover:border-primary hover:text-primary dark:hover:border-primary transition-colors cursor-pointer"
+                      >
+                        {prompt}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+            {isLoading && (
+              <div className="flex items-end gap-2">
+                <div className="w-7 h-7 rounded-full bg-white border border-emerald-200 dark:border-slate-700 flex-shrink-0 relative overflow-hidden p-0.5 shadow-xs animate-bot-wave">
+                  <Image
+                    src="/ngo-logo-badge.png"
+                    alt="BSPNWS typing"
+                    fill
+                    sizes="28px"
+                    className="object-contain"
+                  />
+                </div>
+                <div className="bg-white dark:bg-slate-800 border border-gray-100 dark:border-slate-700 rounded-2xl rounded-bl-sm px-3.5 py-2.5 shadow-sm flex items-center gap-1.5">
+                  <span className="w-2 h-2 rounded-full bg-emerald-500 animate-bounce [animation-delay:0ms]" />
+                  <span className="w-2 h-2 rounded-full bg-emerald-500 animate-bounce [animation-delay:150ms]" />
+                  <span className="w-2 h-2 rounded-full bg-emerald-500 animate-bounce [animation-delay:300ms]" />
+                </div>
+              </div>
+            )}
+
+            <div ref={messagesEndRef} />
+          </div>
+
+          {/* Error Banner */}
+          {errorText && (
+            <div className="px-3.5 py-1.5 bg-red-50 dark:bg-red-950/40 border-t border-red-100 dark:border-red-900/50 text-[11px] text-red-700 dark:text-red-300">
+              {errorText}
+            </div>
+          )}
+
+          {/* Input Form */}
+          <form
+            onSubmit={handleSubmit}
+            className="p-2.5 bg-white dark:bg-[#0f172a] border-t border-gray-200 dark:border-slate-800 flex items-center gap-2"
+          >
+            <input
+              ref={inputRef}
+              type="text"
+              value={input}
+              onChange={(e) => setInput(e.target.value)}
+              placeholder="Ask a public question..."
+              maxLength={1500}
+              disabled={isLoading}
+              className="flex-1 bg-gray-100 dark:bg-slate-800/90 text-gray-900 dark:text-slate-100 placeholder:text-gray-500 dark:placeholder:text-slate-400 text-xs sm:text-[13px] rounded-xl px-3.5 py-2.5 focus:outline-none focus:ring-2 focus:ring-emerald-500/50 disabled:opacity-60"
+            />
+            <button
+              type="submit"
+              disabled={!input.trim() || isLoading}
+              aria-label="Send message"
+              className="w-9 h-9 rounded-xl bg-emerald-600 hover:bg-emerald-500 disabled:bg-gray-300 dark:disabled:bg-slate-700 text-white flex items-center justify-center transition-colors flex-shrink-0 cursor-pointer disabled:cursor-not-allowed"
+            >
+              <Send className="w-4 h-4" />
+            </button>
+          </form>
+        </div>
+      )}
+
+      {/* Animated Walking & Activity Bot Mascot Launcher */}
+      <AnimatedBotMascot
+        isChatOpen={isOpen}
+        isHome={isHome}
+        isVolunteerDashboard={isVolunteerDashboard}
+        isMuted={isMuted}
+        onToggleChat={handleToggleChat}
+        onToggleMute={handleToggleMute}
+      />
+    </div>
+  );
+}

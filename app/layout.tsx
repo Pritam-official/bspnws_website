@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { Outfit } from "next/font/google";
 import "./(home)/globals.css";
 import ConditionalFooter from "@/components/shared/ConditionalFooter";
+import ConditionalChatbot from "@/components/shared/ConditionalChatbot";
 import ViewportSyncer from "@/components/shared/ViewportSyncer";
 
 const outfit = Outfit({
@@ -60,6 +61,7 @@ export default function RootLayout({
           {children}
         </main>
         <ConditionalFooter />
+        <ConditionalChatbot />
       </body>
     </html>
   );

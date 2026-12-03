@@ -4,6 +4,7 @@ import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
 import { useRouter } from 'next/navigation';
+import { triggerBotCelebration } from '@/lib/botCelebration';
 
 export default function VolunteerLoginPage() {
   const [formData, setFormData] = useState({
@@ -68,13 +69,25 @@ export default function VolunteerLoginPage() {
         throw new Error(data.error || 'Login failed');
       }
 
+      const fullName =
+        [data.user?.firstName, data.user?.lastName].filter(Boolean).join(' ').trim() ||
+        data.user?.name ||
+        'Volunteer';
+
       // Save user data to localStorage (keeping original behavior mostly)
       localStorage.setItem('volunteer_data', JSON.stringify({
         ...data.user,
-        name: `${data.user.firstName} ${data.user.lastName}`,
+        name: fullName,
         profileImage: data.user.profilePic || '/logo.jpg',
         signupDate: new Date().toLocaleDateString('en-GB') // Mock for display
       }));
+
+      // Trigger AI bot celebration board on successful login
+      triggerBotCelebration({
+        headline: 'Yeahhh Hooo!',
+        userName: fullName,
+        subMessage: 'Login Successful!',
+      });
 
       // Redirect to dashboard
       router.push('/volunteers/dashboard');

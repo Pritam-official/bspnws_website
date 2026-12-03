@@ -3,6 +3,7 @@
 import React, { useState, useRef } from 'react';
 import Link from 'next/link';
 import { AlertTriangle, X } from 'lucide-react';
+import { resolveStoredVolunteerName, triggerBotCelebration } from '@/lib/botCelebration';
 
 interface MembershipUpdateFormProps {
     onRenewalMonthChange: (monthIndex: number, year?: number) => void;
@@ -186,6 +187,13 @@ const MembershipUpdateForm: React.FC<MembershipUpdateFormProps> = ({ onRenewalMo
             const data = await res.json();
 
             if (res.ok && data.success) {
+                const volunteerName =
+                    formData.name.trim() || resolveStoredVolunteerName() || 'Volunteer';
+                triggerBotCelebration({
+                    headline: 'Yeahhh Hooo! 🤖💚',
+                    userName: volunteerName,
+                    bodyMessage: `${volunteerName}, Membership Received Successfully! Thank You for Being a Proud Member of Our NGO Family!`,
+                });
                 showToast('success', 'Membership submitted successfully!');
                 // Reset form
                 setFormData({

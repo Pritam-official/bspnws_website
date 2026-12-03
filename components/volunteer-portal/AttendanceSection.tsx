@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useEffect, useState, useCallback } from 'react';
+import { triggerBotCelebration } from '@/lib/botCelebration';
 
 interface AttendanceRecord {
     _id: string;
@@ -124,6 +125,12 @@ export default function AttendanceSection() {
             });
 
             if (res.ok) {
+                const volunteerName = submissionData.name || "Volunteer";
+                triggerBotCelebration({
+                    headline: "Yeahhh Hooo! 🎉",
+                    userName: volunteerName,
+                    bodyMessage: `${volunteerName}, Your Attendance Is Successfully Marked! Keep Spreading Smiles and Making a Difference! 💚`,
+                });
                 // Refresh data
                 fetchData(user.email || user.gmail);
                 // Notify header to refresh bell icon
