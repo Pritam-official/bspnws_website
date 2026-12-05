@@ -185,6 +185,22 @@ const TEMPLATE_RULES: ChatTemplateRule[] = [
     ],
   },
   {
+    id: "sam_mam_recovery",
+    priority: 29,
+    patterns: [
+      /\b(?:how\s*many\s+(?:children|kids|child)|count|number\s+of\s+(?:children|kids))\b.*\b(?:sam|mam|malnutrition|nutri(?:tional|tion)|convert(?:ed)?|recover(?:ed|y)?|transition(?:ed)?|healthy)\b/i,
+      /\b(?:sam\s*[-–/&,]*\s*(?:and\s+)?mam)\b.*\b(?:convert(?:ed|s)?|transition(?:ed|s)?|recover(?:ed|y)?|healthy|nutri(?:tional|tion)|child(?:ren)?|normal)\b/i,
+      /\b(?:convert(?:ed)?|transition(?:ed)?|recover(?:ed)?)\s+(?:from\s+)?(?:sam|mam)\b/i,
+    ],
+    keywords: ["convert", "converted", "transitioned", "recovered", "how many children"],
+    reply:
+      "Through our nutrition initiatives, **15+ children have successfully transitioned from SAM (Severe Acute Malnutrition) and MAM (Moderate Acute Malnutrition) to a healthier nutritional status.**\n\nWe remain committed to improving children's health and nutrition through regular nutritional support and community care.\n\nTo learn more, visit our **Nutrition Mission** page link",
+    suggestedLinks: [
+      { label: "Nutrition Mission (/our-nutrition-mission)", href: "/our-nutrition-mission" },
+      { label: "Donate to Mission", href: "/donate" },
+    ],
+  },
+  {
     id: "nutrition_mission",
     priority: 25,
     patterns: [
