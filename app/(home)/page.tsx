@@ -31,7 +31,6 @@ const projectImages: Record<string, string> = {
   "ANNAPRASHANA": "/annaprashan_cartoon.png",
   "SWASTHYA VIKAS": "/swasta bikash.jpg",
   "SAMPARKER BANDHAN": "/bhai-dooj-ceremony-with-cartoon-character-free-vector.jpg",
-  "SOMPARKER BANDHAN": "/bhai-dooj-ceremony-with-cartoon-character-free-vector.jpg",
   "AANANDAM": "/picnic.jpg",
   "SHYAMALIMA": "/syamolima.webp",
   "UTSAHO": "/utsaho.jpg",

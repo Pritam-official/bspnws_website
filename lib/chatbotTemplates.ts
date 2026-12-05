@@ -1,3 +1,5 @@
+import { CHATBOT_PROJECTS, ProjectKey } from "./chatbotProjects";
+
 export interface TemplateLink {
   label: string;
   href: string;
@@ -7,7 +9,8 @@ export interface TemplateResponse {
   matchedTemplateId: string;
   reply: string;
   suggestedLinks: TemplateLink[];
-  richCard?: "donate" | "loginTroubleshooter" | "auditReports";
+  richCard?: "donate" | "loginTroubleshooter" | "auditReports" | "projectDetail" | "boardMembers";
+  projectKey?: ProjectKey;
 }
 
 interface ChatTemplateRule {
@@ -17,10 +20,28 @@ interface ChatTemplateRule {
   keywords: string[];
   reply: string;
   suggestedLinks: TemplateLink[];
-  richCard?: "donate" | "loginTroubleshooter" | "auditReports";
+  richCard?: "donate" | "loginTroubleshooter" | "auditReports" | "projectDetail" | "boardMembers";
+  projectKey?: ProjectKey;
 }
 
 const TEMPLATE_RULES: ChatTemplateRule[] = [
+  {
+    id: "bot_identity",
+    priority: 26,
+    patterns: [
+      /\bwho\s+(?:are|r)\s+(?:you|u)\b/i,
+      /\b(?:what\s+is\s+your\s+name|what(?:'s|s)\s+your\s+name|tell\s+me\s+about\s+yourself|introduce\s+yourself)\b/i,
+    ],
+    keywords: ["who are you", "your name", "about yourself"],
+    reply:
+      "Hello! 👋 I am **BSPNWS Assistance**, the official AI-powered virtual assistant of **Burdwan Sadar Pyara Nutrition Welfare Society (BSPNWS)**.\n\nI am here to help you with information about our organization, social welfare initiatives, ongoing programmes, events, activities, and services.\n\nYou can ask me questions, explore our projects, learn about our community welfare activities, or get guidance whenever you need assistance.\n\n**How can I help you today? 😊**",
+    suggestedLinks: [
+      { label: "Explore 8 Projects", href: "/projects" },
+      { label: "About BSPNWS", href: "/about" },
+      { label: "Upcoming Programmes", href: "/programme/upcoming" },
+      { label: "Contact Us", href: "/contact" },
+    ],
+  },
   {
     id: "greeting",
     priority: 5,
@@ -119,6 +140,19 @@ const TEMPLATE_RULES: ChatTemplateRule[] = [
     ],
   },
   {
+    id: "funding_sources",
+    priority: 26,
+    patterns: [
+      /\b(?:how\s+(?:do\s+|does\s+|did\s+|can\s+)?(?:they|you|bspnws|the\s+(?:ngo|organization|organisation|society))\s+(?:get|receive|raise|collect|obtain)\s+funds?|where\s+(?:do|does)\s+(?:they|you|bspnws|the\s+(?:ngo|organization|organisation|society))\s+get\s+(?:funds?|funding|money)|who\s+funds?\s+(?:bspnws|them|you|the\s+ngo)|how\s+(?:is|are)\s+(?:bspnws|they)\s+funded|(?:get|receive|source\s+of|sources\s+of)\s+funds?|funding\s*sources?)\b/i,
+    ],
+    keywords: ["get funds", "funding source", "funding sources", "source of funds"],
+    reply:
+      "Thank you for your question. I currently don't have specific information about the funding sources of BSPNWS. For accurate details, please contact our organization directly through the official contact page. Our team will be happy to assist you.",
+    suggestedLinks: [
+      { label: "Contact Us (/contact)", href: "/contact" },
+    ],
+  },
+  {
     id: "donate",
     priority: 22,
     patterns: [
@@ -148,25 +182,116 @@ const TEMPLATE_RULES: ChatTemplateRule[] = [
     ],
   },
   {
+    id: "project_baristha_vandana",
+    priority: 28,
+    patterns: [/\b(?:baristha(?:\s*vandana)?|vandana)\b/i],
+    keywords: ["baristha", "vandana", "baristha vandana"],
+    reply: CHATBOT_PROJECTS["baristha-vandana"].description,
+    richCard: "projectDetail",
+    projectKey: "baristha-vandana",
+    suggestedLinks: [
+      { label: "All 8 Projects (/projects)", href: "/projects" },
+      { label: "Donate", href: "/donate" },
+    ],
+  },
+  {
+    id: "project_annaprashana",
+    priority: 28,
+    patterns: [/\bannaprashan(?:a)?\b/i],
+    keywords: ["annaprashan", "annaprashana"],
+    reply: CHATBOT_PROJECTS.annaprashana.description,
+    richCard: "projectDetail",
+    projectKey: "annaprashana",
+    suggestedLinks: [
+      { label: "All 8 Projects (/projects)", href: "/projects" },
+      { label: "Nutrition Mission", href: "/our-nutrition-mission" },
+    ],
+  },
+  {
+    id: "project_swasthya_vikas",
+    priority: 28,
+    patterns: [/\b(?:swasthya(?:\s*vikas[h]?)?|sastha\s*bikash|swasta\s*bikash)\b/i],
+    keywords: ["swasthya", "swasthya vikas", "swasthya vikash"],
+    reply: CHATBOT_PROJECTS["swasthya-vikas"].description,
+    richCard: "projectDetail",
+    projectKey: "swasthya-vikas",
+    suggestedLinks: [
+      { label: "All 8 Projects (/projects)", href: "/projects" },
+      { label: "Nutrition Mission", href: "/our-nutrition-mission" },
+    ],
+  },
+  {
+    id: "project_samparker_bandhan",
+    priority: 28,
+    patterns: [/\b(?:samparker|somparker)(?:\s*(?:bandhan|bondhon))?\b/i, /\b(?:bandhan|bondhon)\b/i],
+    keywords: ["samparker", "somparker", "bandhan", "samparker bandhan", "somparker bandhan"],
+    reply: CHATBOT_PROJECTS["samparker-bandhan"].description,
+    richCard: "projectDetail",
+    projectKey: "samparker-bandhan",
+    suggestedLinks: [
+      { label: "All 8 Projects (/projects)", href: "/projects" },
+      { label: "Donate", href: "/donate" },
+    ],
+  },
+  {
+    id: "project_aanandam",
+    priority: 28,
+    patterns: [/\ba?anandam\b/i],
+    keywords: ["aanandam", "anandam"],
+    reply: CHATBOT_PROJECTS.aanandam.description,
+    richCard: "projectDetail",
+    projectKey: "aanandam",
+    suggestedLinks: [
+      { label: "All 8 Projects (/projects)", href: "/projects" },
+      { label: "Donate", href: "/donate" },
+    ],
+  },
+  {
+    id: "project_shyamalima",
+    priority: 28,
+    patterns: [/\b(?:shyamalima|syamolima|shyamolima)\b/i],
+    keywords: ["shyamalima", "syamolima"],
+    reply: CHATBOT_PROJECTS.shyamalima.description,
+    richCard: "projectDetail",
+    projectKey: "shyamalima",
+    suggestedLinks: [
+      { label: "All 8 Projects (/projects)", href: "/projects" },
+      { label: "Become a Volunteer", href: "/volunteers/become" },
+    ],
+  },
+  {
+    id: "project_utsaho",
+    priority: 28,
+    patterns: [/\butsah?o\b/i],
+    keywords: ["utsaho", "utsao"],
+    reply: CHATBOT_PROJECTS.utsaho.description,
+    richCard: "projectDetail",
+    projectKey: "utsaho",
+    suggestedLinks: [
+      { label: "All 8 Projects (/projects)", href: "/projects" },
+      { label: "Scholarship Apply", href: "/scholarship-apply" },
+    ],
+  },
+  {
+    id: "project_kutumba",
+    priority: 28,
+    patterns: [/\bkutumba\b/i],
+    keywords: ["kutumba"],
+    reply: CHATBOT_PROJECTS.kutumba.description,
+    richCard: "projectDetail",
+    projectKey: "kutumba",
+    suggestedLinks: [
+      { label: "All 8 Projects (/projects)", href: "/projects" },
+      { label: "Donate", href: "/donate" },
+    ],
+  },
+  {
     id: "projects",
     priority: 18,
-    patterns: [
-      /\b(?:projects?|initiatives?|baristha|annaprashana|swasthya|samparker|somparker|aanandam|shyamalima|utsaho|kutumba)\b/i,
-    ],
-    keywords: [
-      "project",
-      "projects",
-      "baristha",
-      "annaprashana",
-      "swasthya",
-      "samparker",
-      "aanandam",
-      "shyamalima",
-      "utsaho",
-      "kutumba",
-    ],
+    patterns: [/\b(?:projects?|initiatives?)\b/i],
+    keywords: ["project", "projects"],
     reply:
-      "BSPNWS runs 8 flagship community projects:\n• BARISTHA VANDANA\n• ANNAPRASHANA\n• SWASTHYA VIKAS\n• SAMPARKER BANDHAN\n• AANANDAM\n• SHYAMALIMA\n• UTSAHО\n• KUTUMBA\n\nVisit our Projects page to explore full details, photos, and impact for each initiative.",
+      "BSPNWS runs 8 flagship community projects:\n• BARISTHA VANDANA\n• ANNAPRASHANA\n• SWASTHYA VIKAS\n• SAMPARKER BANDHAN\n• AANANDAM\n• SHYAMALIMA\n• UTSAHO\n• KUTUMBA\n\nAsk me about any project by name to see its logo, full details, programmes, and initiatives, or visit our Projects page.",
     suggestedLinks: [
       { label: "Explore 8 Projects", href: "/projects" },
       { label: "Recent Programmes", href: "/programme/recent" },
@@ -176,7 +301,7 @@ const TEMPLATE_RULES: ChatTemplateRule[] = [
     id: "about_registration",
     priority: 16,
     patterns: [
-      /\b(?:about\s+(?:us|bspnws|the\s+society|the\s+ngo)|who\s+are\s+you|what\s+is\s+bspnws|registration|regn|niti\s*aayog|12a|mission\s*(?:and|&)\s*vision|our\s+mission|vision)\b/i,
+      /\b(?:about\s+(?:us|bspnws|the\s+society|the\s+ngo)|what\s+is\s+bspnws|registration|regn|niti\s*aayog|12a|mission\s*(?:and|&)\s*vision|our\s+mission|vision)\b/i,
     ],
     keywords: ["bspnws", "registration", "niti", "12a", "vision", "ngo"],
     reply:
@@ -188,15 +313,63 @@ const TEMPLATE_RULES: ChatTemplateRule[] = [
     ],
   },
   {
+    id: "board_of_directors",
+    priority: 24,
+    patterns: [
+      /\b(?:board\s*(?:of\s*)?directors?|board\s*members?|governing\s*(?:body|board))\b/i,
+      /\bwho\s+(?:is|are)\s+(?:the\s+)?(?:president|vice[\s-]*president|secretary|assistant\s+secretary|treasurer|chairman|chairperson|directors?|board)\b/i,
+      /\b(?:director|directors)\s+(?:name|names|list|designation|designations)\b/i,
+    ],
+    keywords: ["board of directors", "board member", "board members"],
+    reply:
+      "You can explore the BSPNWS Board of Directors and their designations on our Board of Directors page.",
+    richCard: "boardMembers",
+    suggestedLinks: [
+      { label: "Board of Directors", href: "/about/board-of-directors" },
+      { label: "Our Officers", href: "/officers" },
+    ],
+  },
+  {
+    id: "our_officers",
+    priority: 24,
+    patterns: [
+      /\b(?:our\s+)?officers?\b/i,
+      /\bofficers?\s+(?:name|names|list|designation|designations|directory)\b/i,
+    ],
+    keywords: ["our officers", "officer", "officers"],
+    reply:
+      "You can view Our Officers and their official designations at BSPNWS on our Officers directory page.",
+    richCard: "boardMembers",
+    suggestedLinks: [
+      { label: "Our Officers", href: "/officers" },
+      { label: "Board of Directors", href: "/about/board-of-directors" },
+    ],
+  },
+  {
+    id: "designation_lookup",
+    priority: 22,
+    patterns: [
+      /\b(?:designation|post|position|role)(?:\s+(?:of|for))?\b/i,
+    ],
+    keywords: ["designation", "post", "position"],
+    reply:
+      "You can check the official designations of our Board of Directors and Officers on our dedicated directory pages.",
+    richCard: "boardMembers",
+    suggestedLinks: [
+      { label: "Board of Directors", href: "/about/board-of-directors" },
+      { label: "Our Officers", href: "/officers" },
+    ],
+  },
+  {
     id: "leadership",
     priority: 16,
-    patterns: [/\b(?:board|director|directors|officer|officers|committee|team|leader)\b/i],
-    keywords: ["board", "directors", "officers", "team"],
+    patterns: [/\b(?:committee|team|leader|leadership)\b/i],
+    keywords: ["team", "committee", "leadership"],
     reply:
       "You can learn about the leadership, Board of Directors, and Officers guiding BSPNWS on our dedicated About pages.",
     suggestedLinks: [
       { label: "Board of Directors", href: "/about/board-of-directors" },
-      { label: "Officers", href: "/officers" },
+      { label: "Our Officers", href: "/officers" },
       { label: "About Us", href: "/about" },
     ],
   },
@@ -376,5 +549,6 @@ export function matchChatbotTemplate(message: string): TemplateResponse {
     reply: bestRule.reply,
     suggestedLinks: bestRule.suggestedLinks,
     richCard: bestRule.richCard,
+    projectKey: bestRule.projectKey,
   };
 }
