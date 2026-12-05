@@ -43,6 +43,23 @@ const TEMPLATE_RULES: ChatTemplateRule[] = [
     ],
   },
   {
+    id: "how_are_you",
+    priority: 26,
+    patterns: [
+      /\bhow\s+(?:are|r)\s+(?:you|u)(?:\s+doing)?\b/i,
+      /\bhow\s+(?:is|s)\s+it\s+going\b/i,
+    ],
+    keywords: ["how are you", "how r u", "how are you doing"],
+    reply:
+      "I'm doing great, thank you for asking! 😊 I'm here and ready to assist you with any questions about BSPNWS and our social welfare initiatives.\n\nHow can I help you today?",
+    suggestedLinks: [
+      { label: "Our Projects", href: "/projects" },
+      { label: "Nutrition Mission", href: "/our-nutrition-mission" },
+      { label: "Become a Volunteer", href: "/volunteers/become" },
+      { label: "Contact Us", href: "/contact" },
+    ],
+  },
+  {
     id: "greeting",
     priority: 5,
     patterns: [
@@ -298,6 +315,40 @@ const TEMPLATE_RULES: ChatTemplateRule[] = [
     ],
   },
   {
+    id: "ngo_certificates",
+    priority: 26,
+    patterns: [
+      /\b(?:would|does|do|is|has)\s+(?:the\s+)?(?:bspnws|ngo|society|organization|organisation)\s+(?:have|hold|got)\s+(?:any\s+)?certificates?\b/i,
+      /\b(?:bspnws|ngo|society|organization|organisation)\s+certificates?\b/i,
+      /\b(?:have\s+any\s+certificates?|certifications?|80g\s*(?:and|&)?\s*12a\s*certificates?|niti\s*aayog\s*certificates?|legal\s*certificates?|tax\s*exemption\s*certificates?)\b/i,
+      /^certificates?\??$/i,
+    ],
+    keywords: ["certificate", "certificates", "certification", "certifications"],
+    reply:
+      "Yes! BSPNWS is registered under **80G and 12A** and is also registered with **NITI Aayog**. These registrations reflect the organization's formal recognition and compliance.\n\nPlease contact us directly if you need further details or copies of the certificates.",
+    suggestedLinks: [
+      { label: "Contact Us (/contact)", href: "/contact" },
+      { label: "About BSPNWS", href: "/about" },
+    ],
+  },
+  {
+    id: "society_aim",
+    priority: 25,
+    patterns: [
+      /\b(?:what\s+(?:is|are)\s+(?:the\s+)?(?:main\s+)?(?:aim|aims|goal|goals|objective|objectives|purpose|motto)\s+of\s+(?:this\s+|the\s+)?(?:society|ngo|organization|organisation|bspnws)|(?:society|bspnws|ngo)(?:'s)?\s+(?:aim|aims|goal|goals|objective|objectives|purpose))\b/i,
+      /\b(?:aim|aims|objective|objectives|purpose)\s+of\s+(?:this|the|bspnws)\b/i,
+      /\bwhat\s+(?:is|are)\s+(?:your|bspnws(?:'s)?)\s+(?:aim|goal|objective|purpose|mission)\b/i,
+    ],
+    keywords: ["aim", "aims", "objective", "objectives", "purpose"],
+    reply:
+      "The main aim of **Burdwan Sadar Pyara Nutrition Welfare Society (BSPNWS)** is to improve the lives of underprivileged and vulnerable communities through social welfare, nutrition support, healthcare, education, environmental protection, and community development.\n\nOur society works to provide essential support to people in need, promote awareness, empower women and children, care for senior citizens, and build a healthier, greener, and more inclusive society.\n\n**Our mission is to serve humanity with care, compassion, and commitment.**",
+    suggestedLinks: [
+      { label: "About BSPNWS", href: "/about" },
+      { label: "Our 8 Projects", href: "/projects" },
+      { label: "Nutrition Mission", href: "/our-nutrition-mission" },
+    ],
+  },
+  {
     id: "about_registration",
     priority: 16,
     patterns: [
@@ -499,7 +550,7 @@ const TEMPLATE_RULES: ChatTemplateRule[] = [
 const DEFAULT_TEMPLATE: TemplateResponse = {
   matchedTemplateId: "fallback",
   reply:
-    "I can help you with public information about BSPNWS — including our 8 Projects, Nutrition Mission, Volunteering, Scholarships, Internships, Donations, Programmes, Notices, and Contact Details. Try picking one of the sections below or asking a specific question!",
+    "I'm sorry, but I couldn't quite understand your message. Could you please rephrase your question or provide a little more detail? I'll be happy to help you. 😊\n\nI can help you with public information about BSPNWS — including our 8 Projects, Nutrition Mission, Volunteering, Scholarships, Internships, Donations, Programmes, Notices, and Contact Details. Try picking one of the sections below or asking a specific question!",
   suggestedLinks: [
     { label: "About BSPNWS", href: "/about" },
     { label: "Our 8 Projects", href: "/projects" },
