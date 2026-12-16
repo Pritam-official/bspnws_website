@@ -348,6 +348,22 @@ const TEMPLATE_RULES: ChatTemplateRule[] = [
     ],
   },
   {
+    id: "society_established",
+    priority: 26,
+    patterns: [
+      /\b(?:when\s+(?:was|is|did)\s+(?:the\s+|this\s+)?(?:society|socity|soceity|ngo|organization|organisation|bspnws)\s+(?:established|establish|estd|founded|started|formed|created)|(?:society|socity|soceity|bspnws|ngo)\s+(?:was\s+|is\s+)?(?:established|establish|founded|foundation\s*date|inception|estd)|establishment\s*date|foundation\s*date)\b/i,
+      /\bwhen\s+(?:the\s+|this\s+)?(?:society|socity|soceity|ngo|bspnws)\s+(?:is|was)\s+(?:established|establish|founded|started)\b/i,
+      /\b(?:established|founded)\b.*\b(?:society|socity|soceity|bspnws|ngo|when)\b/i,
+    ],
+    keywords: ["established", "establish", "founded", "foundation date", "establishment"],
+    reply:
+      "Burdwan Sadar Pyara Nutrition Welfare Society (BSPNWS) has been working for social welfare since 2011. However, the society was officially registered with the government on **11th July 2022**",
+    suggestedLinks: [
+      { label: "About BSPNWS", href: "/about" },
+      { label: "Our 8 Projects", href: "/projects" },
+    ],
+  },
+  {
     id: "society_aim",
     priority: 25,
     patterns: [
