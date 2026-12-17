@@ -74,7 +74,7 @@ const ProjectCard = ({ name, image, side, delay, href }: { name: string; image?:
       </div>
       <div className="flex-1 min-w-0">
         <div className="text-[7px] sm:text-[10px] font-black tracking-[0.2em] uppercase mb-0.5 sm:mb-1.5 transition-colors text-primary group-hover:text-primary/70 truncate">Initiative Portfolio</div>
-        <h3 className="text-[9px] sm:text-sm md:text-base font-black tracking-tight text-[#0F172A] leading-tight truncate">{name}</h3>
+        <h3 className="text-[9px] sm:text-sm md:text-base font-black tracking-tight text-slate-900 dark:text-slate-100 leading-tight truncate">{name}</h3>
       </div>
     </div>
   );
