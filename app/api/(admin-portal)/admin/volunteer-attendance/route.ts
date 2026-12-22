@@ -31,6 +31,7 @@ export async function PUT(req: NextRequest) {
         }
 
         record.status = status;
+        record.markedBy = "admin";
         await record.save();
 
         return NextResponse.json(

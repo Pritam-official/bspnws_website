@@ -34,6 +34,7 @@ const navItems = [
         subItems: [
             { name: 'All Volunteers', href: '/admin/volunteers' },
             { name: 'Volunteer Requests', href: '/admin/volunteers/requests' },
+            { name: 'Performance Tracker', href: '/admin/volunteers/performance' },
         ],
     },
     {

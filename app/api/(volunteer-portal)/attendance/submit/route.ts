@@ -49,6 +49,7 @@ export async function POST(req: NextRequest) {
             email,
             phoneNumber,
             status,
+            markedBy: "volunteer",
         });
 
         return NextResponse.json({ message: "Attendance submitted successfully", record: newRecord }, { status: 201 });

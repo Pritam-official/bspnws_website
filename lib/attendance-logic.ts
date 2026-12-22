@@ -89,6 +89,7 @@ export async function settleAttendance(sessionId?: string) {
                 phoneNumber: volunteer.phone,
                 status: "Absent",
                 submittedAt: now,
+                markedBy: "system",
             });
         }
 

@@ -3,13 +3,15 @@
 import React, { useState, useEffect, useRef } from 'react';
 import Link from 'next/link';
 import Navbar from '@/components/shared/Navbar';
-import { ChevronLeft, Loader2, Users, Sparkles } from 'lucide-react';
+import { ChevronLeft, Loader2, Users, Sparkles, Trophy, Star } from 'lucide-react';
 
 interface Volunteer {
     _id: string;
     fullName: string;
     profilePic?: string;
     approvedAt: string;
+    isActiveVolunteerSpotlight?: boolean;
+    spotlightTagline?: string;
 }
 
 function useReveal(threshold = 0.1) {
@@ -30,7 +32,8 @@ function useReveal(threshold = 0.1) {
 
 function VolunteerCard({ volunteer, index }: { volunteer: Volunteer; index: number }) {
     const { ref, visible } = useReveal();
-    
+    const isSpotlight = Boolean(volunteer.isActiveVolunteerSpotlight);
+
     return (
         <div
             ref={ref}
@@ -39,40 +42,107 @@ function VolunteerCard({ volunteer, index }: { volunteer: Volunteer; index: numb
                 transform: visible ? 'translateY(0) scale(1)' : 'translateY(30px) scale(0.95)',
                 transition: `all 0.6s cubic-bezier(0.22, 1, 0.36, 1) ${index * 100}ms`,
             }}
-            className="group relative bg-white rounded-[2rem] p-6 shadow-xl shadow-gray-200/50 hover:shadow-2xl hover:shadow-primary/10 transition-all duration-500 border border-gray-100 overflow-hidden"
+            className={
+                isSpotlight
+                    ? "group relative bg-gradient-to-b from-amber-50/90 via-white to-yellow-50/60 rounded-[2rem] p-6 shadow-2xl shadow-amber-400/25 hover:shadow-amber-500/35 transition-all duration-500 border-2 border-amber-400 ring-2 ring-amber-200/70 ring-offset-2 overflow-hidden flex flex-col justify-between"
+                    : "group relative bg-white rounded-[2rem] p-6 shadow-xl shadow-gray-200/50 hover:shadow-2xl hover:shadow-primary/10 transition-all duration-500 border border-gray-100 overflow-hidden flex flex-col justify-between"
+            }
         >
             {/* Background Accent */}
-            <div className="absolute top-0 right-0 w-32 h-32 bg-primary/5 rounded-full -mr-16 -mt-16 group-hover:scale-150 transition-transform duration-700"></div>
-            
+            <div
+                className={
+                    isSpotlight
+                        ? "absolute top-0 right-0 w-36 h-36 bg-amber-300/20 rounded-full -mr-16 -mt-16 group-hover:scale-150 transition-transform duration-700"
+                        : "absolute top-0 right-0 w-32 h-32 bg-primary/5 rounded-full -mr-16 -mt-16 group-hover:scale-150 transition-transform duration-700"
+                }
+            ></div>
+
+            {/* #1 Gold Badge */}
+            {isSpotlight && (
+                <div className="relative z-10 flex justify-center mb-3">
+                    <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-gradient-to-r from-amber-500 via-yellow-500 to-amber-500 text-white text-[10px] font-black uppercase tracking-[0.2em] shadow-md shadow-amber-500/30">
+                        <Trophy className="w-3 h-3" />
+                        #1 Spotlight
+                    </span>
+                </div>
+            )}
+
             <div className="relative z-10 flex flex-col items-center text-center">
                 {/* Profile Image */}
                 <div className="relative w-24 h-24 mb-6">
-                    <div className="absolute -inset-2 bg-gradient-to-r from-primary/20 to-secondary/20 rounded-[2rem] blur-lg opacity-0 group-hover:opacity-100 transition-opacity duration-500"></div>
-                    <div className="relative w-full h-full rounded-[1.8rem] overflow-hidden border-4 border-white shadow-lg bg-gray-50 flex items-center justify-center">
+                    <div
+                        className={
+                            isSpotlight
+                                ? "absolute -inset-2 bg-gradient-to-r from-amber-400/40 via-yellow-300/40 to-amber-400/40 rounded-[2rem] blur-md opacity-80 group-hover:opacity-100 transition-opacity duration-500"
+                                : "absolute -inset-2 bg-gradient-to-r from-primary/20 to-secondary/20 rounded-[2rem] blur-lg opacity-0 group-hover:opacity-100 transition-opacity duration-500"
+                        }
+                    ></div>
+                    <div
+                        className={
+                            isSpotlight
+                                ? "relative w-full h-full rounded-[1.8rem] overflow-hidden border-4 border-amber-400 shadow-lg shadow-amber-500/20 bg-amber-50 flex items-center justify-center"
+                                : "relative w-full h-full rounded-[1.8rem] overflow-hidden border-4 border-white shadow-lg bg-gray-50 flex items-center justify-center"
+                        }
+                    >
                         {volunteer.profilePic ? (
-                            <img 
-                                src={volunteer.profilePic} 
-                                alt={volunteer.fullName} 
+                            <img
+                                src={volunteer.profilePic}
+                                alt={volunteer.fullName}
                                 className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-110"
                             />
                         ) : (
-                            <div className="w-full h-full flex items-center justify-center bg-primary/10 text-primary text-2xl font-black">
+                            <div
+                                className={
+                                    isSpotlight
+                                        ? "w-full h-full flex items-center justify-center bg-amber-100 text-amber-700 text-2xl font-black"
+                                        : "w-full h-full flex items-center justify-center bg-primary/10 text-primary text-2xl font-black"
+                                }
+                            >
                                 {volunteer.fullName.charAt(0)}
                             </div>
                         )}
                     </div>
                     {/* Active Badge */}
-                    <div className="absolute -bottom-1 -right-1 w-6 h-6 bg-green-500 border-4 border-white rounded-full"></div>
+                    <div
+                        className={
+                            isSpotlight
+                                ? "absolute -bottom-1 -right-1 w-7 h-7 bg-amber-500 border-4 border-white rounded-full flex items-center justify-center shadow-sm"
+                                : "absolute -bottom-1 -right-1 w-6 h-6 bg-green-500 border-4 border-white rounded-full"
+                        }
+                    >
+                        {isSpotlight && <Star className="w-3 h-3 text-white fill-white" />}
+                    </div>
                 </div>
 
-                <h3 className="text-xl font-black text-gray-900 mb-1 tracking-tight uppercase italic group-hover:text-primary transition-colors">
+                <h3
+                    className={
+                        isSpotlight
+                            ? "text-xl font-black text-amber-950 mb-1 tracking-tight uppercase italic group-hover:text-amber-700 transition-colors"
+                            : "text-xl font-black text-gray-900 mb-1 tracking-tight uppercase italic group-hover:text-primary transition-colors"
+                    }
+                >
                     {volunteer.fullName}
                 </h3>
-                <p className="text-[10px] font-black text-gray-400 uppercase tracking-[0.2em] mb-4">
+                <p
+                    className={
+                        isSpotlight
+                            ? "text-[10px] font-black text-amber-600 uppercase tracking-[0.2em] mb-4"
+                            : "text-[10px] font-black text-gray-400 uppercase tracking-[0.2em] mb-4"
+                    }
+                >
                     Active Volunteer
                 </p>
-
             </div>
+
+            {/* Bottom Gold Tag Line for Spotlight Volunteer */}
+            {isSpotlight && (
+                <div className="relative z-10 mt-2 pt-3 border-t border-amber-200/80 flex justify-center">
+                    <span className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-gradient-to-r from-amber-100 via-yellow-100 to-amber-100 border border-amber-300 text-amber-900 text-[10px] font-black uppercase tracking-widest shadow-sm">
+                        <Star className="w-3 h-3 text-amber-500 fill-amber-400" />
+                        {volunteer.spotlightTagline || "Active Volunteer 2026"}
+                    </span>
+                </div>
+            )}
         </div>
     );
 }

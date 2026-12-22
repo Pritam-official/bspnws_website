@@ -57,6 +57,7 @@ export async function PUT(req: NextRequest) {
         }
 
         record.status = status;
+        record.markedBy = "admin";
         await record.save();
 
         return NextResponse.json({ message: "Attendance status updated successfully", record }, { status: 200 });

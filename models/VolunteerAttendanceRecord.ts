@@ -44,6 +44,11 @@ const VolunteerAttendanceRecordSchema = new Schema(
             type: Date,
             required: false, // Set when a SESSION_MASTER is auto-settled (expired + absents written)
         },
+        markedBy: {
+            type: String,
+            enum: ["volunteer", "admin", "system"],
+            required: false, // "volunteer" = self-submitted, "admin" = admin updated, "system" = auto-settled absent
+        },
     },
     { timestamps: true }
 );
